@@ -8,9 +8,12 @@ The reproducible experiments behind every number in the paper: inject known drif
 | `baselines.py` | Linear calibration fitted once or refitted on a rolling window, and a scalar Kalman filter that tracks a sensor's gain against the twin's expected value |
 | `metrics.py` | RMSE and MAE with gaps, and detection scoring: detected drifts, delays, false alarms, precision, recall, F1, false alarms per 1,000 sensor-hours |
 | `stats.py` | Mean with a t-based 95% confidence interval; paired Wilcoxon signed-rank test with rank-biserial effect size |
-| `ablation.py` | The seven variants (full and six with one part removed) and the sensitivity settings as configuration changes |
-| `runner.py` | UCI experiment against the reference analyzer; Beijing runs (main, ablation, sensitivity) in parallel with shared, once-trained models; what-if checks, replay capture, throughput; summary tables |
-| `report.py` | Figures (Okabe-Ito palette, one font, PNG and SVG without timestamps), the README results block and the replay JSON |
+| `ablation.py` | The seven variants (full, four with one part removed, and the two alternative detectors with CUSUM) and the sensitivity settings as configuration changes |
+| `design.py` | The design study on Beijing year 2 only: every candidate detector setting on the same seeded drifts, the selection rule (highest F1 with recall of at least 85 %), and the hold-versus-trend comparison of the what-if |
+| `runner.py` | UCI experiment against the reference analyzer; Beijing runs (main, ablation, sensitivity) in parallel with shared, once-trained models (`run_scenarios`, also used by the design study); what-if checks with both projection rules, replay capture around the first healed drift, throughput; summary tables |
+| `online.py` | Why the expected-value model is fixed: a +30 % step drift on every Beijing PM2.5 sensor, seen by the fixed LightGBM and by a real-time model (recursive least squares updated every hour); the drift each one can still see month by month |
+| `figures.py` | Every figure, made to be read at a glance: the message in the title, the value on every bar or point, which direction is better, faint guide lines to the axes, our method in the same blue everywhere (Okabe-Ito palette, PNG and SVG without timestamps) |
+| `report.py` | The README results block and the replay JSON; re-exports `make_figures` for the command line |
 | `verify.py` | Value-by-value comparison of regenerated and reference tables, and `SHA256SUMS` lines |
 
 ## How it connects

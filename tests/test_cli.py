@@ -88,6 +88,7 @@ twin:
     horizons_days: [7, 30]
     history_hours: 48
     min_trend_r2: 0.5
+    use_trend: false
   model:
     n_estimators: 5
     learning_rate: 0.1
@@ -121,6 +122,7 @@ experiments:
     exp_rate: 4
     drift_types: [step, linear]
     replay_days: 1
+    replay_after_heal_days: 1
   uci:
     pairs:
       s1_co: co_ref
@@ -137,12 +139,26 @@ experiments:
     check_after_days: 1
   throughput:
     hours: 2
+  online:
+    magnitude: 0.3
+    forgetting: 0.999
+    months: 1
+    min_level: 1.0
+  design:
+    start: "2013-03-01 03:00"
+    end: "2013-03-01 05:00"
+    min_hours_after_onset: 1
+    seeds: 1
+    min_recall: 0.85
+    candidates:
+      a: [ewma, 6.0, 30.0, 24, 24]
   smoke:
     seeds: 1
     sensitivity_seeds: 1
     threshold_scales: [1.0]
     ewma_lambdas: [0.05]
     ablation: [full]
+    design_candidates: [a]
 api:
   host: 127.0.0.1
   port: 8080
@@ -267,7 +283,7 @@ def test_report_leaves_read_only_repository_files_alone(
     def read_only(*args: Any) -> None:
         raise PermissionError("read-only file system")
 
-    monkeypatch.setattr(cli.report, "make_figures", lambda output: [])
+    monkeypatch.setattr(cli.report, "make_figures", lambda output, *rest: [])
     monkeypatch.setattr(cli.report, "results_markdown", lambda output: "")
     monkeypatch.setattr(cli.report, "update_readme", read_only)
     monkeypatch.setattr(cli.report, "write_replay", read_only)

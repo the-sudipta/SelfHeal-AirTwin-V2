@@ -24,8 +24,7 @@ def test_full_plan_runs_each_setting_once() -> None:
     sens = [s for s in scenarios if s.threshold_scale != 1.0 or s.ewma_lambda is not None]
     extra_scales = len([v for v in plan.threshold_scales if v != 1.0])
     extra_lambdas = len([v for v in plan.ewma_lambdas if v != CFG.twin.drift.ewma_lambda])
-    # lambda is swept with both detectors and with the EWMA alone
-    assert len(sens) == (extra_scales + 2 * extra_lambdas) * exp.sensitivity_seeds
+    assert len(sens) == (extra_scales + extra_lambdas) * exp.sensitivity_seeds
 
 
 def test_smoke_plan_is_small() -> None:
@@ -163,16 +162,57 @@ def _tables(base: Path) -> None:
                 "projected_mean": [0.2, 0.3],
                 "actual_mean": [0.25, 0.3],
                 "abs_error_mean": [0.05, 0.0],
+                "abs_error_trend_mean": [0.1, 0.2],
             }
         ),
     )
+    _write(
+        t / "design.csv",
+        pd.DataFrame(
+            {
+                "candidate": ["a", "b"],
+                "recall": [0.9, 0.7],
+                "precision": [0.3, 0.8],
+                "eligible": [True, False],
+                "selected": [True, False],
+            }
+        ),
+    )
+    frames = [
+        {
+            "time": f"2015-03-0{1 + h // 24}T{h % 24:02d}:00:00",
+            "sensors": [
+                {
+                    "site": "A",
+                    "variable": "pm25",
+                    "truth": 50.0,
+                    "raw": 60.0 if h > 30 else 50.0,
+                    "expected": 51.0,
+                    "corrected": 51.0,
+                    "score": h / 48,
+                }
+            ],
+        }
+        for h in range(72)
+    ]
+    replay = {
+        "scenario": {"kind": "step", "seed": 0},
+        "drifts": [{"sensor": "A:pm25", "onset": "2015-03-02T06:00:00", "magnitude": 0.2}],
+        "frames": frames,
+        "events": [
+            {"time": "2015-03-03T00:00:00", "kind": "detect", "sensor": "A:pm25"},
+            {"time": "2015-03-03T00:00:00", "kind": "heal", "sensor": "A:pm25"},
+        ],
+    }
+    (base / "replay.json").write_text(json.dumps(replay), encoding="utf-8")
 
 
 def test_figures_markdown_readme_and_replay(tmp_path: Path) -> None:
     _tables(tmp_path)
     written = report.make_figures(tmp_path)
     assert {p.suffix for p in written} == {".png", ".svg"}
-    assert len(written) == 12
+    assert len(written) == 16
+    assert {p.stem for p in written} >= {"design", "case_study"}
     block = report.results_markdown(tmp_path)
     assert "| s1_co | 1.00 | 0.90 | 0.70 | 0.80 | 0.60 |" in block
     assert "| step | 2 | 1.00 | 0.50 | 0.60 | 100 |" in block

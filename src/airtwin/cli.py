@@ -20,7 +20,7 @@ from airtwin.config import STREAM_BACKENDS, Config, ConfigError, load_config
 from airtwin.data import beijing_loader, uci_loader
 from airtwin.data.datasets import BEIJING_KEY, UCI_KEY, load_long
 from airtwin.data.download import ChecksumError, download_all, verify_all
-from airtwin.experiments import report, runner
+from airtwin.experiments import design, online, report, runner
 from airtwin.experiments.verify import MAX_REPORTED, sha256sums, verify_results
 from airtwin.stream import create_stream
 from airtwin.stream.interface import StreamError, StreamSource
@@ -163,7 +163,7 @@ def _verify(cfg: Config, args: argparse.Namespace) -> int:
 def _report(cfg: Config, args: argparse.Namespace) -> int:
     """Draw figures, update the README results block and export the web-twin replay."""
     output, _ = _result_dirs(cfg, args.smoke)
-    figures = report.make_figures(output)
+    figures = report.make_figures(output, cfg.twin.drift.ewma_lambda)
     print(f"report: {len(figures)} figure files in {output / 'figures'}")
     replay_file = output / "replay.json"
     if not args.smoke:
@@ -204,6 +204,8 @@ def _reproduce(cfg: Config, args: argparse.Namespace) -> int:
     plan = runner.experiment_plan(cfg, args.smoke)
     results = runner.run_all_beijing(cfg, plan)
     tables.update(runner.summarise_beijing(cfg, plan, results))
+    tables["tables/design.csv"] = design.run_design(cfg, args.smoke)
+    tables["tables/online_vs_fixed.csv"] = online.run_online(cfg)
     written = runner.write_tables(output, tables)
     replay = next((r.replay for r in results if r.replay), None)
     if replay is not None:
