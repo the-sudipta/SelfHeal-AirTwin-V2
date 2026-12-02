@@ -150,6 +150,7 @@ class WhatIfSettings:
     horizons_days: tuple[int, ...]
     history_hours: int
     min_trend_r2: float = 0.0
+    use_trend: bool = True  # False: hold the current error (more accurate on the design year)
 
 
 @dataclass(frozen=True)
@@ -189,6 +190,41 @@ class BeijingExperiment:
     exp_rate: float
     drift_types: tuple[str, ...]
     replay_days: int
+    replay_after_heal_days: int  # the replay ends this long after the first healed drift
+
+
+@dataclass(frozen=True)
+class OnlineSettings:
+    """The fixed-versus-online model comparison."""
+
+    magnitude: float  # size of the injected step drift, e.g. 0.30
+    forgetting: float  # forgetting factor of the online model (memory ~ 1 / (1 - factor) hours)
+    months: int  # months after the onset that are reported
+    min_level: float  # hours whose expected value is below this are ignored (µg/m³)
+
+
+@dataclass(frozen=True)
+class DesignCandidate:
+    """One detector setting tried in the design study."""
+
+    name: str
+    method: str
+    ewma_limit: float
+    cusum_h: float
+    confirm_hours: int
+    smooth_hours: int
+
+
+@dataclass(frozen=True)
+class DesignSettings:
+    """The design study on Beijing year 2 that chose the detector settings."""
+
+    start: datetime  # first hour scored (after the calibration year and the baseline)
+    end: datetime  # first hour not used; the evaluation years start here
+    min_hours_after_onset: int
+    seeds: int
+    min_recall: float  # rule: the highest F1 among candidates with at least this recall
+    candidates: tuple[DesignCandidate, ...]
 
 
 @dataclass(frozen=True)
@@ -218,6 +254,7 @@ class SmokeSettings:
     threshold_scales: tuple[float, ...]
     ewma_lambdas: tuple[float, ...]
     ablation: tuple[str, ...]
+    design_candidates: tuple[str, ...]
 
 
 @dataclass(frozen=True)
@@ -238,6 +275,8 @@ class ExperimentConfig:
     what_if_check_days: int
     throughput_hours: int
     smoke: SmokeSettings
+    design: DesignSettings
+    online: OnlineSettings
 
 
 @dataclass(frozen=True)
@@ -469,6 +508,7 @@ def _parse_what_if(raw: Mapping[str, Any]) -> WhatIfSettings:
         horizons_days=tuple(sorted(horizons)),
         history_hours=_positive_int(raw, "history_hours", where),
         min_trend_r2=_fraction(raw, "min_trend_r2", where),
+        use_trend=_require(raw, "use_trend", bool, where),
     )
 
 
@@ -548,6 +588,7 @@ def _parse_experiments(raw: Mapping[str, Any], root: Path) -> ExperimentConfig:
         exp_rate=_positive_float(bj, "exp_rate", bw),
         drift_types=types,
         replay_days=_positive_int(bj, "replay_days", bw),
+        replay_after_heal_days=_positive_int(bj, "replay_after_heal_days", bw),
     )
     uci_raw = _require(raw, "uci", dict, where)
     pairs = _require(uci_raw, "pairs", dict, f"{where}.uci")
@@ -569,7 +610,12 @@ def _parse_experiments(raw: Mapping[str, Any], root: Path) -> ExperimentConfig:
         threshold_scales=_floats(smoke_raw, "threshold_scales", f"{where}.smoke"),
         ewma_lambdas=_floats(smoke_raw, "ewma_lambdas", f"{where}.smoke"),
         ablation=_names(smoke_raw, "ablation", f"{where}.smoke"),
+        design_candidates=_names(smoke_raw, "design_candidates", f"{where}.smoke"),
     )
+    design = _parse_design(_require(raw, "design", dict, where), f"{where}.design")
+    unknown = set(smoke.design_candidates) - {c.name for c in design.candidates}
+    if unknown:
+        raise ConfigError(f"{where}.smoke.design_candidates names unknown candidates {unknown}")
     workers = int(_require(raw, "workers", int, where))
     if workers < 0:
         raise ConfigError(f"{where}.workers must not be negative")
@@ -592,6 +638,61 @@ def _parse_experiments(raw: Mapping[str, Any], root: Path) -> ExperimentConfig:
             _require(raw, "throughput", dict, where), "hours", f"{where}.throughput"
         ),
         smoke=smoke,
+        design=design,
+        online=_parse_online(_require(raw, "online", dict, where), f"{where}.online"),
+    )
+
+
+def _date(raw: Mapping[str, Any], key: str, where: str) -> datetime:
+    """A date and time written as text, e.g. "2014-04-01 00:00"."""
+    try:
+        return datetime.fromisoformat(_require(raw, key, str, where))
+    except ValueError as exc:
+        raise ConfigError(f"{where}.{key} is not a date and time") from exc
+
+
+def _parse_online(raw: Mapping[str, Any], where: str) -> OnlineSettings:
+    """Build the online-model comparison; the forgetting factor lies in (0, 1]."""
+    forgetting = _positive_float(raw, "forgetting", where)
+    if forgetting > 1:
+        raise ConfigError(f"{where}.forgetting must be at most 1")
+    return OnlineSettings(
+        magnitude=_positive_float(raw, "magnitude", where),
+        forgetting=forgetting,
+        months=_positive_int(raw, "months", where),
+        min_level=_positive_float(raw, "min_level", where),
+    )
+
+
+def _parse_design(raw: Mapping[str, Any], where: str) -> DesignSettings:
+    """Build the design study; each candidate is [method, ewma_limit, cusum_h, confirm, smooth]."""
+    start, end = _date(raw, "start", where), _date(raw, "end", where)
+    if not start < end:
+        raise ConfigError(f"{where}.start must be before {where}.end")
+    table = _require(raw, "candidates", dict, where)
+    candidates = []
+    for name, values in table.items():
+        if not (isinstance(values, list) and len(values) == 5):
+            raise ConfigError(f"{where}.candidates.{name} must be a list of five values")
+        method, ewma_limit, cusum_h, confirm, smooth = values
+        if method not in DRIFT_METHODS:
+            raise ConfigError(f"{where}.candidates.{name}: method must be one of {DRIFT_METHODS}")
+        if not all(isinstance(v, int | float) and v > 0 for v in (ewma_limit, cusum_h)):
+            raise ConfigError(f"{where}.candidates.{name}: limits must be positive numbers")
+        if not all(isinstance(v, int) and v > 0 for v in (confirm, smooth)):
+            raise ConfigError(f"{where}.candidates.{name}: hours must be positive whole numbers")
+        candidates.append(
+            DesignCandidate(str(name), method, float(ewma_limit), float(cusum_h), confirm, smooth)
+        )
+    if not candidates:
+        raise ConfigError(f"{where}.candidates must not be empty")
+    return DesignSettings(
+        start=start,
+        end=end,
+        min_hours_after_onset=_positive_int(raw, "min_hours_after_onset", where),
+        seeds=_positive_int(raw, "seeds", where),
+        min_recall=_fraction(raw, "min_recall", where),
+        candidates=tuple(candidates),
     )
 
 

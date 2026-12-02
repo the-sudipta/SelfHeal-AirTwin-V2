@@ -73,6 +73,7 @@ twin:
     horizons_days: [7, 30]
     history_hours: 48
     min_trend_r2: 0.5
+    use_trend: false
   model: {n_estimators: 5, learning_rate: 0.1, num_leaves: 4, min_data_in_leaf: 1, seed: 1}
   targets:
     demo:
@@ -101,6 +102,7 @@ experiments:
     exp_rate: 4
     drift_types: [step, linear]
     replay_days: 1
+    replay_after_heal_days: 1
   uci:
     pairs: {s1_co: co_ref}
     covariates: [temperature]
@@ -116,12 +118,26 @@ experiments:
     check_after_days: 1
   throughput:
     hours: 2
+  online:
+    magnitude: 0.3
+    forgetting: 0.999
+    months: 1
+    min_level: 1.0
+  design:
+    start: "2013-03-01 03:00"
+    end: "2013-03-01 05:00"
+    min_hours_after_onset: 1
+    seeds: 1
+    min_recall: 0.85
+    candidates:
+      a: [ewma, 6.0, 30.0, 24, 24]
   smoke:
     seeds: 1
     sensitivity_seeds: 1
     threshold_scales: [1.0]
     ewma_lambdas: [0.05]
     ablation: [full]
+    design_candidates: [a]
 api:
   host: 127.0.0.1
   port: 8080
@@ -266,7 +282,14 @@ def test_experiments_section_is_parsed_and_validated(tmp_path: Path) -> None:
     assert exp.uci.pairs == {"s1_co": "co_ref"}
     assert exp.results_dir == tmp_path.resolve() / "results"
     assert exp.smoke.ablation == ("full",)
+    assert exp.smoke.design_candidates == ("a",)
+    assert exp.design.candidates[0].method == "ewma"
+    assert exp.design.min_recall == 0.85
     cases = [
+        ("a: [ewma, 6.0, 30.0, 24, 24]", "a: [wave, 6.0, 30.0, 24, 24]", "method must be one"),
+        ("a: [ewma, 6.0, 30.0, 24, 24]", "a: [ewma, 6.0, 30.0, 24]", "five values"),
+        ("design_candidates: [a]", "design_candidates: [zz]", "unknown candidates"),
+        ('end: "2013-03-01 05:00"', 'end: "2013-03-01 01:00"', "must be before"),
         ("magnitude: [0.2, 0.5]", "magnitude: [0.5, 0.2]", "low <= high"),
         ("drift_types: [step, linear]", "drift_types: [wave]", "subset of"),
         ('evaluation_start: "2013-03-01 02:00"', 'evaluation_start: "soon"', "not a date"),

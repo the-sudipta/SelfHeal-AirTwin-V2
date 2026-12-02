@@ -42,6 +42,15 @@ def test_no_history_means_healthy() -> None:
     assert "healthy" in result.basis
 
 
+def test_trend_switched_off_holds_the_latest_error() -> None:
+    history = [(NOW - timedelta(days=d), 0.20 - 0.01 * d) for d in (10, 7, 4, 1, 0)]
+    result = project(KEY, history, NOW, [7, 30], history_hours=336, use_trend=False)
+    assert result.rate_per_day == 0.0
+    assert [p.relative_error for p in result.projections] == pytest.approx([0.20, 0.20])
+    assert result.points_used == 5
+    assert "held constant" in result.basis
+
+
 def test_noisy_history_holds_the_error_constant() -> None:
     noisy = [
         (NOW - timedelta(days=d), e)

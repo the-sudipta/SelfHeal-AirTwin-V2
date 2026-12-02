@@ -21,6 +21,7 @@ import math
 import multiprocessing as mp
 import os
 import time
+from collections import deque
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
@@ -255,12 +256,14 @@ def run_beijing(scenario: Scenario) -> RunResult:
     first_heal: dict[SensorKey, datetime] = {}
     check_at: dict[SensorKey, datetime] = {}
     what_if: list[dict[str, Any]] = []
-    replay_window: tuple[datetime, datetime] | None = None
-    if scenario.replay:
-        replay_start = drifts[0].onset - timedelta(days=7)
-        replay_window = (replay_start, replay_start + timedelta(days=exp.beijing.replay_days))
-    frames: list[dict[str, Any]] = []
-    events_log: list[dict[str, Any]] = []
+    # the replay keeps the last replay_days of frames and stops a few days after the first
+    # correction of an injected drift, so it shows a whole detect-heal cycle
+    replay_hours = exp.beijing.replay_days * 24
+    frames: deque[dict[str, Any]] = deque(maxlen=replay_hours)
+    events_log: deque[dict[str, Any]] = deque()
+    replay_stop: datetime | None = None
+    replay_maintenance: list[dict[str, Any]] = []
+    recording = scenario.replay
     for hour, tick in enumerate(MemoryStream(frame, ctx.columns)):
         result = engine.step(tick)
         now = tick.timestamp
@@ -274,8 +277,9 @@ def run_beijing(scenario: Scenario) -> RunResult:
                 if now >= spec.onset and event.key not in first_heal:
                     first_heal[event.key] = now
                     check_at[event.key] = now + timedelta(days=exp.what_if_check_days)
-            in_replay = replay_window is not None and replay_window[0] <= now < replay_window[1]
-            if in_replay and event.kind is not EventKind.WATCH:
+                    if recording and replay_stop is None:
+                        replay_stop = now + timedelta(days=exp.beijing.replay_after_heal_days)
+            if recording and event.kind is not EventKind.WATCH:
                 events_log.append(
                     {
                         "time": now.isoformat(),
@@ -287,24 +291,13 @@ def run_beijing(scenario: Scenario) -> RunResult:
         for key, when in list(check_at.items()):
             if now >= when:
                 del check_at[key]
-                projection = engine.what_if(key)
-                spec = drift_of[key]
-                for p in projection.projections:
-                    what_if.append(
-                        {
-                            "kind": scenario.kind,
-                            "seed": scenario.seed,
-                            "sensor": str(key),
-                            "horizon_days": p.horizon_days,
-                            # no active correction at the check: no projection available
-                            "projected": p.relative_error if projection.points_used else math.nan,
-                            "actual": spec.relative_error(now + timedelta(days=p.horizon_days)),
-                            "current": spec.relative_error(now),
-                        }
-                    )
-        if replay_window is not None and replay_window[0] <= now < replay_window[1]:
+                what_if += _what_if_rows(engine, key, drift_of[key], scenario, now)
+        if recording:
             begun = [d.key for d in drifts if now >= d.onset]
             frames.append(_replay_frame(hour, now, engine, ctx.truth, begun))
+            if replay_stop is not None and now >= replay_stop:
+                recording = False
+                replay_maintenance = _maintenance(engine)
     window = (ctx.times[ctx.eval_start].to_pydatetime(), ctx.times[-1].to_pydatetime())
     score = score_detection(alarms, drifts, window, len(keys))
     metrics: dict[str, float] = {
@@ -334,8 +327,12 @@ def run_beijing(scenario: Scenario) -> RunResult:
         metrics[f"rmse_healthy_{method}"] = float(np.nanmean(healthy_err))
         metrics[f"rmse_all_{method}"] = float(np.nanmean(every))
     replay = None
-    if replay_window is not None:
-        _replay_network(frames, cfg.api.rmse_window_hours)
+    if scenario.replay:
+        kept = list(frames)
+        if not replay_maintenance:  # no injected drift was healed: the last days of the run
+            replay_maintenance = _maintenance(engine)
+        first, last = kept[0]["time"], kept[-1]["time"]
+        _replay_network(kept, cfg.api.rmse_window_hours)
         replay = {
             "scenario": {"kind": scenario.kind, "seed": scenario.seed},
             "drifts": [
@@ -347,19 +344,46 @@ def run_beijing(scenario: Scenario) -> RunResult:
                 }
                 for d in drifts
             ],
-            "frames": frames,
-            "events": events_log,
-            "maintenance": [
-                {
-                    "rank": i.rank,
-                    "sensor": str(i.key),
-                    "priority": round(i.priority, 4),
-                    "reason": i.reason,
-                }
-                for i in engine.maintenance_list()
-            ],
+            "frames": kept,
+            "events": [e for e in events_log if first <= e["time"] <= last],
+            "maintenance": replay_maintenance,
         }
     return RunResult(scenario, metrics, what_if, replay)
+
+
+def _maintenance(engine: TwinEngine) -> list[dict[str, Any]]:
+    """The maintenance list in the replay's format."""
+    return [
+        {"rank": i.rank, "sensor": str(i.key), "priority": round(i.priority, 4), "reason": i.reason}
+        for i in engine.maintenance_list()
+    ]
+
+
+def _what_if_rows(
+    engine: TwinEngine, key: SensorKey, spec: DriftSpec, scenario: Scenario, now: datetime
+) -> list[dict[str, Any]]:
+    """Projected against actual relative error, for the configured rule and for the trend rule.
+
+    ``projected`` follows the configuration (the twin's what-if); ``projected_trend`` always
+    extrapolates the trend of recent corrections, so the two rules can be compared.
+    """
+    held, trend = engine.what_if(key), engine.what_if(key, use_trend=True)
+    rows = []
+    for p, t in zip(held.projections, trend.projections, strict=True):
+        rows.append(
+            {
+                "kind": scenario.kind,
+                "seed": scenario.seed,
+                "sensor": str(key),
+                "horizon_days": p.horizon_days,
+                # no active correction at the check: no projection available
+                "projected": p.relative_error if held.points_used else math.nan,
+                "projected_trend": t.relative_error if trend.points_used else math.nan,
+                "actual": spec.relative_error(now + timedelta(days=p.horizon_days)),
+                "current": spec.relative_error(now),
+            }
+        )
+    return rows
 
 
 def _index(ctx: BeijingContext, when: datetime) -> int:
@@ -511,12 +535,9 @@ def scenarios_for(cfg: Config, plan: Plan) -> list[Scenario]:
         if scale != 1.0:
             runs += [Scenario(k, s, threshold_scale=scale) for k, s in sens]
     for lam in plan.ewma_lambdas:
-        # with both detectors, CUSUM usually decides first, so lambda is also swept with the
-        # EWMA alone; the default lambda is written as None so it matches the ablation runs
-        value = None if lam == default_lambda else lam
-        if value is not None:
-            runs += [Scenario(k, s, ewma_lambda=value) for k, s in sens]
-        runs += [Scenario(k, s, "ewma_only", ewma_lambda=value) for k, s in sens]
+        # the default lambda is written as None so it matches the main runs
+        if lam != default_lambda:
+            runs += [Scenario(k, s, ewma_lambda=lam) for k, s in sens]
     return list(dict.fromkeys(runs))
 
 
@@ -524,24 +545,39 @@ def run_all_beijing(
     cfg: Config, plan: Plan, progress: Callable[[str], None] = print
 ) -> list[RunResult]:
     """Build the shared context, then execute every scenario in parallel worker processes."""
+    ctx = build_beijing_context(cfg, plan.ablation)
+    return run_scenarios(ctx, scenarios_for(cfg, plan), "beijing", progress)
+
+
+def run_scenarios(
+    ctx: BeijingContext,
+    scenarios: Sequence[Scenario],
+    label: str,
+    progress: Callable[[str], None] = print,
+) -> list[RunResult]:
+    """Execute scenarios on one context in parallel worker processes (each single-threaded).
+
+    The context is handed to the workers by forking, so trained models are shared, not copied
+    through pickling; results come back in scenario order.
+    """
     global _CONTEXT
-    _CONTEXT = build_beijing_context(cfg, plan.ablation)
-    scenarios = scenarios_for(cfg, plan)
-    workers = cfg.experiments.workers or (os.cpu_count() or 1)
+    _CONTEXT = ctx
+    workers = ctx.cfg.experiments.workers or (os.cpu_count() or 1)
     workers = max(1, min(workers, MAX_WORKERS, len(scenarios)))
-    progress(f"beijing: {len(scenarios)} runs on {workers} worker processes")
+    progress(f"{label}: {len(scenarios)} runs on {workers} worker processes")
     started = time.perf_counter()
-    if workers == 1:
-        results = [run_beijing(s) for s in scenarios]
-    else:
+    try:
+        if workers == 1:
+            return [run_beijing(s) for s in scenarios]
+        results = []
         with mp.get_context("fork").Pool(workers) as pool:
-            results = []
             for i, r in enumerate(pool.imap(run_beijing, scenarios), start=1):
                 results.append(r)
                 if i % 10 == 0 or i == len(scenarios):
                     progress(f"  {i}/{len(scenarios)} runs, {time.perf_counter() - started:.0f} s")
-    _CONTEXT = None
-    return results
+        return results
+    finally:
+        _CONTEXT = None
 
 
 def summarise_beijing(
@@ -659,8 +695,6 @@ def summarise_beijing(
         for s in range(plan.sensitivity_seeds)
     }
     in_sens = np.array([(k, s) in sens_seeds for k, s in zip(runs.kind, runs.seed, strict=True)])
-    ewma_runs = runs[in_sens & (runs.variant == "ewma_only") & (runs.threshold_scale == 1.0)]
-    ewma_runs = ewma_runs[ewma_runs.ewma_lambda.isin(plan.ewma_lambdas)]
     sens_runs = runs[in_sens & (runs.variant == FULL)]
     scale_runs = sens_runs[sens_runs.ewma_lambda == default_lambda]
     scale_runs = scale_runs[scale_runs.threshold_scale.isin(plan.threshold_scales)]
@@ -675,38 +709,11 @@ def summarise_beijing(
             ci_rows(lambda_runs, ["ewma_lambda"], sens_cols)
             .assign(parameter="ewma_lambda")
             .rename(columns={"ewma_lambda": "value"}),
-            ci_rows(ewma_runs, ["ewma_lambda"], sens_cols)
-            .assign(parameter="ewma_lambda_ewma_only")
-            .rename(columns={"ewma_lambda": "value"}),
         ],
         ignore_index=True,
     )
-    what_if = pd.DataFrame([w for r in results if r.scenario.main for w in r.what_if])
-    if what_if.empty:
-        what_if_summary = pd.DataFrame(
-            columns=[
-                "kind",
-                "horizon_days",
-                "checks",
-                "projections",
-                "projected_mean",
-                "actual_mean",
-                "abs_error_mean",
-            ]
-        )
-    else:
-        what_if["abs_error"] = (what_if.projected - what_if.actual).abs()
-        what_if_summary = (
-            what_if.groupby(["kind", "horizon_days"], sort=True)
-            .agg(
-                checks=("actual", "size"),
-                projections=("projected", "count"),
-                projected_mean=("projected", "mean"),
-                actual_mean=("actual", "mean"),
-                abs_error_mean=("abs_error", "mean"),
-            )
-            .reset_index()
-        )
+    what_if = what_if_checks(results)
+    what_if_summary = summarise_what_if(what_if)
     return {
         "tables/beijing_runs.csv": runs,
         "tables/beijing_detection.csv": detection,
@@ -718,6 +725,45 @@ def summarise_beijing(
         "stats/beijing_wilcoxon.csv": pd.DataFrame(tests),
         "stats/ablation_wilcoxon.csv": pd.DataFrame(ablation_tests),
     }
+
+
+WHAT_IF_SUMMARY = (
+    "kind",
+    "horizon_days",
+    "checks",
+    "projections",
+    "projected_mean",
+    "actual_mean",
+    "abs_error_mean",
+    "abs_error_trend_mean",
+)
+
+
+def what_if_checks(results: Sequence[RunResult]) -> pd.DataFrame:
+    """Every what-if check of the main runs, with the error of both projection rules."""
+    checks = pd.DataFrame([w for r in results if r.scenario.main for w in r.what_if])
+    if not checks.empty:
+        checks["abs_error"] = (checks.projected - checks.actual).abs()
+        checks["abs_error_trend"] = (checks.projected_trend - checks.actual).abs()
+    return checks
+
+
+def summarise_what_if(checks: pd.DataFrame) -> pd.DataFrame:
+    """Mean projected, actual and absolute error per drift type and horizon."""
+    if checks.empty:
+        return pd.DataFrame(columns=list(WHAT_IF_SUMMARY))
+    return (
+        checks.groupby(["kind", "horizon_days"], sort=True)
+        .agg(
+            checks=("actual", "size"),
+            projections=("projected", "count"),
+            projected_mean=("projected", "mean"),
+            actual_mean=("actual", "mean"),
+            abs_error_mean=("abs_error", "mean"),
+            abs_error_trend_mean=("abs_error_trend", "mean"),
+        )
+        .reset_index()
+    )
 
 
 def run_throughput(cfg: Config, kafka: bool) -> pd.DataFrame:

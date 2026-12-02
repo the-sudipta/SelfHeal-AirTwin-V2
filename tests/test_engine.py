@@ -198,6 +198,22 @@ def test_wrong_direction_correction_is_dismissed() -> None:
     assert [e.kind for e in engine._heal(key, T0, direction=-1)] == [EventKind.HEAL]
 
 
+def test_replacing_an_active_correction_is_a_refit_not_a_new_alarm() -> None:
+    from airtwin.twin.self_healer import Proposal
+    from airtwin.twin.state import Correction
+
+    engine = TwinEngine(TWIN, TARGET, SITES)
+    key = SensorKey("A", "pm25")
+    engine._healers[key].propose = lambda window=None: Proposal(  # type: ignore[method-assign]
+        Correction(offset=-20.0), relative_error=-0.3, improvement=0.9, pairs=60
+    )
+    assert [e.kind for e in engine._heal(key, T0, direction=-1)] == [EventKind.HEAL]
+    replaced = engine._heal(key, T0 + timedelta(hours=48), direction=1)
+    assert [e.kind for e in replaced] == [EventKind.REFIT]
+    assert replaced[0].message.startswith("correction replaced")
+    assert engine._healers[key].active
+
+
 def test_temporary_shift_is_corrected_then_retired() -> None:
     hours = DRIFT_START + 700
     data = ticks(hours)

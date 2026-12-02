@@ -22,7 +22,8 @@ def test_each_variant_changes_exactly_one_thing() -> None:
     assert not t.use_neighbours and t.use_weather
     _, t = apply_variant(TWIN, TARGET, "no_weather")
     assert t.use_neighbours and not t.use_weather
-    assert apply_variant(TWIN, TARGET, "ewma_only")[0].drift.method == "ewma"
+    assert TWIN.drift.method == "ewma"
+    assert apply_variant(TWIN, TARGET, "with_cusum")[0].drift.method == "both"
     assert apply_variant(TWIN, TARGET, "cusum_only")[0].drift.method == "cusum"
     assert apply_variant(TWIN, TARGET, "no_self_healing")[0].heal.enabled is False
     assert apply_variant(TWIN, TARGET, "no_trust_substitution")[0].trust_substitution is False

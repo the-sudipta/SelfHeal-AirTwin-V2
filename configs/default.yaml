@@ -36,18 +36,19 @@ twin:
   min_training_rows: 200        # a sensor with fewer usable hours stays in warm-up
   trust_substitution: true      # untrusted neighbours feed their virtual value, healed ones their corrected value
   drift:
-    method: both                # both, ewma or cusum (single methods are ablation settings)
+    method: ewma                # ewma, cusum or both (cusum and both are ablation settings)
     baseline_hours: 720         # 30 days after calibration: learn each sensor's normal residual
     min_baseline_points: 100    # fewer usable residuals keeps the sensor in warm-up
     min_sigma: 1.0e-6           # floor for the residual spread, avoids division by zero
     smooth_hours: 24            # rolling median of the residual: suppresses hour-long pollution episodes
     ewma_lambda: 0.05           # smoothing factor of the EWMA of standardised residuals
-    ewma_limit: 8.0             # alarm when |EWMA| exceeds this many of its observed baseline spreads
+    ewma_limit: 6.0             # alarm when |EWMA| exceeds this many of its observed baseline spreads
     cusum_k: 0.5                # CUSUM allowance, in residual standard deviations
     cusum_h: 30.0               # CUSUM decision threshold, in residual standard deviations
     watch_level: 0.5            # drift score at which a sensor is put on watch
     confirm_hours: 24           # consecutive alarm hours before drift is confirmed
-    # Defaults chosen on years 1-2 of Beijing (Supplementary S4); years 3-4 are left for evaluation.
+    # Defaults chosen on Beijing year 2 only (year 1 trains the models); years 3-4 are left for
+    # evaluation. EWMA with limit 6 had the best F1 among settings that caught >= 85% of drifts.
   heal:
     enabled: true               # false: detect only, publish raw values (ablation)
     fit_hours: 168             # the correction is fitted on the last 7 days of (expected, raw) pairs
@@ -68,6 +69,8 @@ twin:
     horizons_days: [7, 14, 30]
     history_hours: 336          # corrections of the last 14 days estimate how fast the error grows
     min_trend_r2: 0.5           # use the trend only if it explains half the variation; else hold the error
+    use_trend: false            # false: hold the current error; on the design year this was ~5x more
+                                # accurate at 30 days than extrapolating the trend of corrections
   model:                        # LightGBM regressor per sensor, deterministic single-thread training
     n_estimators: 200
     learning_rate: 0.05
@@ -111,6 +114,7 @@ experiments:
     exp_rate: 4.0                 # curvature of the exponential drift
     drift_types: [step, linear, exponential]
     replay_days: 30               # length of the replay exported for the web twin
+    replay_after_heal_days: 7     # the replay ends 7 days after the first injected drift is healed
   uci:
     pairs:                        # low-cost sensor -> co-located reference analyzer
       s1_co: co_ref
@@ -130,12 +134,39 @@ experiments:
     check_after_days: 7           # projection made 7 days after the first correction
   throughput:
     hours: 2000                   # Beijing hours timed per backend
+  online:                         # why the expected-value model is fixed: compare a real-time model
+    magnitude: 0.30               # +30 % step drift on every PM2.5 sensor at the start of year 3
+    forgetting: 0.999             # online model memory ~1,000 hours
+    months: 6                     # months after the drift that are reported
+    min_level: 10.0               # ignore hours with expected PM2.5 below 10 ug/m3 (ratios unstable)
+  design:                         # how the detector settings were chosen: Beijing year 2 only
+    start: "2014-04-01 00:00"     # after the calibration year and the 30-day baseline
+    end: "2015-03-01 00:00"       # the evaluation years (3-4) start here and are never used
+    min_hours_after_onset: 2160   # every design drift has at least 90 days of monitoring
+    seeds: 10                     # repetitions per drift type and candidate
+    min_recall: 0.85              # rule: the highest F1 among candidates that catch >= 85% of drifts
+    candidates:                   # name: [method, ewma_limit, cusum_h, confirm_hours, smooth_hours]
+      v1_default: [both, 8.0, 30.0, 24, 24]      # the v1.0.0 setting
+      confirm72: [both, 8.0, 30.0, 72, 24]
+      confirm168: [both, 8.0, 30.0, 168, 24]
+      smooth72: [both, 8.0, 30.0, 24, 72]
+      confirm72_smooth72: [both, 8.0, 30.0, 72, 72]
+      confirm168_smooth72: [both, 8.0, 30.0, 168, 72]
+      cusum60: [both, 8.0, 60.0, 24, 24]
+      cusum120: [both, 8.0, 120.0, 24, 24]
+      cusum120_confirm72: [both, 8.0, 120.0, 72, 24]
+      ewma8: [ewma, 8.0, 30.0, 24, 24]
+      ewma6: [ewma, 6.0, 30.0, 24, 24]           # selected (twin.drift)
+      ewma5: [ewma, 5.0, 30.0, 24, 24]
+      ewma6_confirm72: [ewma, 6.0, 30.0, 72, 24]
+      ewma6_smooth72: [ewma, 6.0, 30.0, 24, 72]
   smoke:                          # tiny seeded slice for CI: same code path, minutes not hours
     seeds: 1
     sensitivity_seeds: 1
     threshold_scales: [1.0, 2.0]
     ewma_lambdas: [0.05]
     ablation: [full, no_trust_substitution]
+    design_candidates: [v1_default, ewma6]
 
 api:                            # airtwin serve: the live twin behind the web frontend
   host: 0.0.0.0                 # listen on every interface inside the container

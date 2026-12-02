@@ -177,13 +177,18 @@ class TwinEngine:
             return []
         # with a correction already active, the new fit replaces it, so the direction of the
         # residual after the old correction says nothing about the sign of the new one
-        if self._convincing(proposal, 0 if healer.active else direction):
+        replacing = healer.active
+        if self._convincing(proposal, 0 if replacing else direction):
             healer.accept(proposal.correction)
             detector.reset()
             rel = self._record_fit(key, now, proposal.correction)
             c = proposal.correction
             message = f"correction offset {c.offset:+.2f}, gain {c.gain:.3f} ({rel:+.1%})"
-            return [TwinEvent(now, EventKind.HEAL, key, message)]
+            # a sensor that is already corrected gets an updated correction, not a new alarm
+            kind = EventKind.REFIT if replacing else EventKind.HEAL
+            if replacing:
+                message = f"correction replaced: {message}"
+            return [TwinEvent(now, kind, key, message)]
         detector.reset(forget_window=True)
         if not healer.active:
             self._onsets.pop(key, None)
@@ -310,8 +315,17 @@ class TwinEngine:
         levels = {k: self._healers[k].typical_level() for k in self.keys}
         return rank_sensors(self.snapshot, self._onsets, levels, self._cfg.feedback)
 
-    def what_if(self, key: SensorKey, horizons_days: Sequence[int] | None = None) -> WhatIfResult:
-        """Project a sensor's error if it is not recalibrated (configured horizons by default)."""
+    def what_if(
+        self,
+        key: SensorKey,
+        horizons_days: Sequence[int] | None = None,
+        use_trend: bool | None = None,
+    ) -> WhatIfResult:
+        """Project a sensor's error if it is not recalibrated.
+
+        Horizons and the projection rule come from the configuration unless given; the
+        experiments pass ``use_trend=True`` to compare the trend rule with the configured one.
+        """
         now = self.snapshot.timestamp if self.snapshot else datetime.min
         settings = self._cfg.what_if
         return project(
@@ -321,6 +335,7 @@ class TwinEngine:
             horizons_days or settings.horizons_days,
             settings.history_hours,
             settings.min_trend_r2,
+            settings.use_trend if use_trend is None else use_trend,
         )
 
     def mark_recalibrated(self, key: SensorKey) -> TwinEvent:

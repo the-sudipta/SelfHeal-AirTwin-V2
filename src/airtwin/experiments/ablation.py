@@ -5,7 +5,8 @@ the full system on the same injected drifts:
 
 * ``no_neighbours`` — expected values without the other sites;
 * ``no_weather`` — expected values without local weather;
-* ``ewma_only`` / ``cusum_only`` — one change detector instead of both;
+* ``with_cusum`` / ``cusum_only`` — the alternative detectors tested at design time: EWMA plus
+  CUSUM (alarm when either fires), or CUSUM instead of EWMA;
 * ``no_self_healing`` — drift is detected but raw values are published;
 * ``no_trust_substitution`` — a faulty sensor keeps feeding its raw reading to neighbours.
 """
@@ -21,7 +22,7 @@ VARIANTS = (
     FULL,
     "no_neighbours",
     "no_weather",
-    "ewma_only",
+    "with_cusum",
     "cusum_only",
     "no_self_healing",
     "no_trust_substitution",
@@ -38,8 +39,8 @@ def apply_variant(
         return twin, replace(target, use_neighbours=False)
     if variant == "no_weather":
         return twin, replace(target, use_weather=False)
-    if variant == "ewma_only":
-        return replace(twin, drift=replace(twin.drift, method="ewma")), target
+    if variant == "with_cusum":
+        return replace(twin, drift=replace(twin.drift, method="both")), target
     if variant == "cusum_only":
         return replace(twin, drift=replace(twin.drift, method="cusum")), target
     if variant == "no_self_healing":

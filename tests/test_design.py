@@ -1,0 +1,60 @@
+from datetime import datetime
+from pathlib import Path
+
+import pandas as pd
+
+from airtwin.config import DesignCandidate, load_config
+from airtwin.experiments.design import candidate_twin, design_config, select
+
+CFG = load_config(Path(__file__).resolve().parents[1] / "configs" / "default.yaml")
+
+
+def test_candidate_sets_only_the_detector() -> None:
+    candidate = DesignCandidate("x", "both", 7.0, 50.0, 48, 36)
+    twin = candidate_twin(CFG.twin, candidate)
+    drift = twin.drift
+    assert (drift.method, drift.ewma_limit, drift.cusum_h) == ("both", 7.0, 50.0)
+    assert (drift.confirm_hours, drift.smooth_hours) == (48, 36)
+    assert drift.ewma_lambda == CFG.twin.drift.ewma_lambda
+    assert twin.heal == CFG.twin.heal
+
+
+def test_design_never_reaches_the_evaluation_years() -> None:
+    design = CFG.experiments.design
+    assert design.end <= CFG.experiments.beijing.evaluation_start
+    cfg = design_config(CFG)
+    assert cfg.experiments.beijing.evaluation_start == design.start
+    assert cfg.experiments.beijing.min_hours_after_onset == design.min_hours_after_onset
+    assert design.start > datetime(2014, 3, 1)  # after the calibration year
+
+
+def test_rule_picks_highest_f1_among_candidates_with_enough_recall() -> None:
+    table = pd.DataFrame(
+        {
+            "candidate": ["a", "b", "c"],
+            "method": ["ewma", "ewma", "both"],
+            "ewma_limit": [6.0, 6.0, 8.0],
+            "cusum_h": [30.0, 30.0, 30.0],
+            "confirm_hours": [24, 72, 24],
+            "smooth_hours": [24, 24, 24],
+            "recall": [0.86, 0.70, 0.99],
+            "f1": [0.50, 0.72, 0.15],
+        }
+    )
+    out = select(table, 0.85, CFG.twin)
+    assert list(out.eligible) == [True, False, True]
+    assert list(out.selected) == [True, False, False]  # b has a higher F1 but misses drifts
+    assert list(out.in_config) == [True, False, False]
+    assert set(out.min_recall) == {0.85}
+
+
+def test_configured_detector_is_one_of_the_candidates() -> None:
+    names = [c.name for c in CFG.experiments.design.candidates]
+    assert len(names) == len(set(names))
+    drift = CFG.twin.drift
+    assert any(
+        (c.method, c.ewma_limit, c.confirm_hours, c.smooth_hours)
+        == (drift.method, drift.ewma_limit, drift.confirm_hours, drift.smooth_hours)
+        for c in CFG.experiments.design.candidates
+    )
+    assert set(CFG.experiments.smoke.design_candidates) <= set(names)

@@ -47,6 +47,7 @@ def project(
     horizons_days: Sequence[int],
     history_hours: int,
     min_trend_r2: float = 0.0,
+    use_trend: bool = True,
 ) -> WhatIfResult:
     """Project a sensor's relative error forward from its correction history.
 
@@ -61,6 +62,7 @@ def project(
         horizons_days: Days ahead to project.
         history_hours: Only fits within this many hours before ``now`` estimate the trend.
         min_trend_r2: Minimum share of variance the linear trend must explain.
+        use_trend: False holds the current error constant whatever the history.
     """
     recent = []
     if history:
@@ -78,7 +80,10 @@ def project(
     current = recent[-1][1]
     days = np.array([(t - now).total_seconds() / SECONDS_PER_DAY for t, _ in recent])
     errors = np.array([e for _, e in recent])
-    if len(recent) >= 2 and np.ptp(days) > 0:
+    if not use_trend:
+        rate = 0.0
+        basis = f"latest of {len(recent)} corrections, error held constant"
+    elif len(recent) >= 2 and np.ptp(days) > 0:
         slope, intercept = np.polyfit(days, errors, 1)
         spread = float(np.sum((errors - errors.mean()) ** 2))
         unexplained = float(np.sum((errors - (slope * days + intercept)) ** 2))
