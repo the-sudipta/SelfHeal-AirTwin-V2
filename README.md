@@ -202,7 +202,7 @@ All numbers are produced by `airtwin reproduce`; statistics, figures and the ful
 | v0.9.0 | API and interactive web twin |
 | v0.10.0 | Visuals, project site, release automation |
 | v1.0.0 | Full reproduction run, final results, archived release ([original repository](https://github.com/the-sudipta/SelfHeal-AirTwin)) |
-| v2.0.0 | Design study on held-out data, EWMA detector, refits counted as updates, what-if that holds the current error, case-study and design figures |
+| v2.0.0 | Design study on held-out data, EWMA detector, refits counted as updates, what-if that holds the current error, fixed against real-time model, nine one-finding figures |
 
 ## How to cite
 

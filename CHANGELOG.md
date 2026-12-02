@@ -20,14 +20,12 @@ The detector chosen by a reproducible design study on held-out data. Development
 - `airtwin.experiments.design`: the design study. Fourteen detector settings run on the same seeded drifts in Beijing year 2 (year 1 trains the models; years 3–4 are never used); the rule fixed beforehand picks the highest F1 among settings that catch at least 85 % of drifts. `reproduce` writes `tables/design.csv`, verified like every other table, with `eligible`, `selected` and `in_config` columns.
 - `runner.run_scenarios`: one parallel run loop shared by the experiments and the design study.
 - The what-if checks record the projection of both rules (`projected`, `projected_trend`) and `tables/what_if.csv` both errors (`abs_error_mean`, `abs_error_trend_mean`).
-- Figures `case_study` (one drifting sensor: true, raw and published values with the drift score, drift start, detection and healing) and `design` (recall against precision of every candidate); `what_if` now compares both rules.
-- `airtwin.experiments.online` and `tables/online_vs_fixed.csv`: a +30 % step drift on all 12 Beijing PM2.5 sensors seen by the fixed LightGBM and by a real-time model (recursive least squares updated every hour). The fixed model keeps seeing 27–32 % of the 30 % drift for six months; the real-time model sees 3 % after two months and none after three, although it is slightly more accurate while the sensors are healthy (12.5 against 13.1 µg/m³). Figure `online_vs_fixed`.
-- `airtwin.experiments.figures`: every figure redrawn to be read at a glance, with the message in the title, values on bars and points, the better direction, guide lines to the axes and our method in one colour; the UCI figure shows each sensor in its own unit instead of relative values.
-- `experiments.design`, `experiments.online` and `experiments.smoke.design_candidates` configuration sections; tests for the design study, the online comparison, the refit rule and the what-if switch (153 tests).
+- `airtwin.experiments.online` and `tables/online_vs_fixed.csv`: a +30 % step drift on all 12 Beijing PM2.5 sensors seen by the fixed LightGBM and by a real-time model (recursive least squares updated every hour). The fixed model keeps seeing 27–32 % of the 30 % drift for six months; the real-time model sees 3 % after two months and none after three, although it is slightly more accurate while the sensors are healthy (12.5 against 13.1 µg/m³).
+- `airtwin.experiments.figures`: nine figures, each telling one finding in plain words, with the finding in the title, the value on every bar or point, which direction is better and our method in the same blue everywhere: `fig1_how_it_works` (one faulty sensor caught and repaired), `fig2_whole_network` (error of every method over all sensors), `fig3_healthy_vs_faulty` (healthy against faulty sensors), `fig4_detection_time` (days until a drift is caught), `fig5_choosing_the_setting` (the design study), `fig6_every_part_matters` (ablation), `fig7_forecast` (what-if), `fig8_real_drift` (UCI) and `fig9_fixed_vs_realtime` (fixed against real-time model). Sensitivity is reported as a table.
+- `experiments.design`, `experiments.online` and `experiments.smoke.design_candidates` configuration sections; tests for the design study, the online comparison, the refit rule and the what-if switch (162 tests).
 
 ### Fixed
 
-- The sensitivity figure's title no longer overlaps the panel titles.
 - The architecture diagram, README, site and folder guides no longer describe the detector as "EWMA + CUSUM".
 
 ### Results (full run, years 3–4, 340 runs; design study, year 2, 420 runs)
@@ -36,7 +34,7 @@ The detector chosen by a reproducible design study on held-out data. Development
 - RMSE of published values over all sensors 5.1–6.0 µg/m³, the lowest of all methods (raw 7.2–7.7); healthy sensors 1.6–1.9 (v1.0.0: 3.4–4.0); drifting sensors 20.2–22.5 (Kalman gain tracking 13.2–13.4 is lower there and 12.6–13.1 on healthy sensors).
 - What-if error at 30 days 0.06–0.09 (trend rule 0.19–0.89).
 - UCI Air Quality: NO₂ 39.4 against 59.1 for one-time calibration; NOx worse than the baselines (221.0 against 186.9); CO is no longer corrected (1.13, equal to one-time calibration).
-- `verify`: PASS on the full and the smoke set (12 tables each). Throughput about 16,000 readings per second on the memory backend (machine-dependent).
+- `verify`: PASS on the full and the smoke set (13 tables each). Throughput about 16,000 readings per second on the memory backend (machine-dependent).
 
 [2.0.0]: https://github.com/the-sudipta/SelfHeal-AirTwin-V2/releases/tag/v2.0.0
 

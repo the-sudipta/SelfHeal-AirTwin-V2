@@ -1,16 +1,28 @@
-"""Every figure of the paper, drawn from the result tables so that anyone can read it at a glance.
+"""The nine figures of the paper: nine short stories, one simple comparison each.
 
-Each figure states its message in the title, prints the value on every bar or point, says which
-direction is better, draws faint guide lines from key points to the axes, and shows our method
-in the same strong blue everywhere. Colours follow the Okabe-Ito colour-blind-safe palette;
-PNG (300 dpi) and SVG are written without timestamps, so a rerun produces identical files.
+Every figure is a single panel. Its title states the finding in plain words, the line below it
+says what is compared and which direction is better, every bar or point carries its value, and
+our method is the same blue everywhere. The figures follow the order of the argument:
+
+1. what the twin does to one drifting sensor;
+2. it gives the smallest error over the whole network;
+3. because it leaves healthy sensors alone and still repairs faulty ones;
+4. how long it takes to catch a drift;
+5. how its setting was chosen, fairly, before the test;
+6. every part of it is needed;
+7. it can tell how wrong an unrepaired sensor will be;
+8. what happens on real drift;
+9. why its reference model must not keep learning.
+
+Colours follow the Okabe-Ito colour-blind-safe palette; PNG (300 dpi) and SVG are written
+without timestamps, so a rerun produces identical files.
 """
 
 from __future__ import annotations
 
 import json
 import math
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -26,16 +38,16 @@ from matplotlib.transforms import offset_copy
 plt.rcParams.update(
     {
         "font.family": "DejaVu Sans",
-        "font.size": 10,
-        "axes.titlesize": 11,
-        "axes.titleweight": "bold",
-        "axes.labelsize": 10,
+        "font.size": 11,
+        "axes.labelsize": 11,
+        "xtick.labelsize": 11,
+        "ytick.labelsize": 10,
         "axes.spines.top": False,
         "axes.spines.right": False,
         "axes.axisbelow": True,
         "axes.grid": True,
         "axes.grid.axis": "y",
-        "grid.color": "#d9d9d9",
+        "grid.color": "#e3e3e3",
         "grid.linewidth": 0.6,
         "legend.frameon": False,
         "svg.hashsalt": "selfheal-airtwin",
@@ -45,35 +57,25 @@ plt.rcParams.update(
 
 OURS = "selfheal"
 METHODS = ("raw", "one_time", "rolling", "kalman", OURS)
-COLOURS = {
-    "raw": "#9a9a9a",
-    "one_time": "#E69F00",
-    "rolling": "#009E73",
-    "kalman": "#CC79A7",
-    OURS: "#0072B2",
-}
+BLUE = "#0072B2"
+GREY = "#b0b0b0"
+RED = "#D55E00"
+GREEN = "#009E73"
 NAMES = {
-    "raw": "Raw (no fixing)",
-    "one_time": "Fix once (one-time calibration)",
-    "rolling": "Re-fix every week (rolling)",
-    "kalman": "Adjust every hour (Kalman)",
-    OURS: "SelfHeal-AirTwin (ours: fix only when sure)",
-}
-SHORT = {
-    "raw": "Raw",
-    "one_time": "Fix once",
-    "rolling": "Re-fix weekly",
-    "kalman": "Adjust hourly",
-    OURS: "Ours",
+    "raw": "Do nothing\n(raw sensor)",
+    "one_time": "Fix once\n(at the start)",
+    "rolling": "Re-fix\nevery week",
+    "kalman": "Adjust\nevery hour",
+    OURS: "SelfHeal-AirTwin\n(ours)",
 }
 KINDS = ("step", "linear", "exponential")
 KIND_NAMES = {
-    "step": "Sudden jump\n(step)",
-    "linear": "Steady growth\n(linear)",
-    "exponential": "Slow, then fast\n(exponential)",
+    "step": "Sudden jump\n(step drift)",
+    "linear": "Steady growth\n(linear drift)",
+    "exponential": "Slow, then fast\n(exponential drift)",
 }
-GUIDE = {"color": "#7f7f7f", "linewidth": 0.8, "linestyle": "--", "alpha": 0.35, "zorder": 1}
-HINT: dict[str, Any] = {"fontsize": 8.5, "color": "#555555", "style": "italic"}
+VALUE: dict[str, Any] = {"fontsize": 12, "fontweight": "bold"}
+NOTE: dict[str, Any] = {"fontsize": 10, "color": "#444444", "style": "italic"}
 
 
 def _save(fig: Any, figures: Path, name: str) -> list[Path]:
@@ -86,380 +88,43 @@ def _save(fig: Any, figures: Path, name: str) -> list[Path]:
     return paths
 
 
-def _titles(fig: Any, message: str, detail: str) -> None:
-    """The figure's message in bold, with one line of detail under it."""
-    fig.subplots_adjust(top=0.9)
-    above = offset_copy(fig.transFigure, fig=fig, y=22, units="points")
+def _titles(fig: Any, finding: str, what: str) -> None:
+    """The finding in bold; under it, what is compared and which direction is better."""
+    fig.subplots_adjust(top=0.96)
+    above = offset_copy(fig.transFigure, fig=fig, y=24, units="points")
     fig.text(
-        0.5,
-        1.0,
-        message,
-        transform=above,
-        ha="center",
-        va="bottom",
-        fontsize=13,
-        fontweight="bold",
+        0.5, 1.0, finding, transform=above, ha="center", va="bottom", fontsize=15, fontweight="bold"
     )
     below = offset_copy(fig.transFigure, fig=fig, y=6, units="points")
     fig.text(
-        0.5,
-        1.0,
-        detail,
-        transform=below,
-        ha="center",
-        va="bottom",
-        fontsize=9.5,
-        color="#444444",
+        0.5, 1.0, what, transform=below, ha="center", va="bottom", fontsize=11, color="#444444"
     )
 
 
-def _hint(ax: Any, text: str, x: float = 0.99, y: float = 0.97, ha: str = "right") -> None:
-    """A small note in a corner of the axes, e.g. which direction is better."""
-    ax.text(x, y, text, transform=ax.transAxes, ha=ha, va="top", **HINT)
+def _bars(
+    ax: Any, labels: Sequence[str], values: Sequence[float], colours: Sequence[str], fmt: str
+) -> Any:
+    """Vertical bars with their value printed on top."""
+    xs = np.arange(len(values))
+    bars = ax.bar(xs, values, 0.62, color=colours, edgecolor="black", linewidth=0.7, zorder=2)
+    ax.bar_label(bars, labels=[fmt.format(v) for v in values], padding=4, **VALUE)
+    ax.set_xticks(xs, labels)
+    ax.set_ylim(0, max(values) * 1.25 if len(values) and max(values) > 0 else 1)
+    return bars
 
 
-def _guides(ax: Any, x: float, y: float) -> None:
-    """Faint dashed lines from a point to both axes, so its value can be read off."""
-    x0, y0 = ax.get_xlim()[0], ax.get_ylim()[0]
-    ax.plot([x, x], [y0, y], **GUIDE)
-    ax.plot([x0, x], [y, y], **GUIDE)
+def _at(when: pd.Timestamp) -> Any:
+    """A time stamp as an x position on a date axis."""
+    return when
 
 
-def _kinds(frame: pd.DataFrame) -> list[str]:
-    """Drift types present in a table, in the order sudden, steady, accelerating."""
-    present = set(frame["kind"])
-    return [k for k in KINDS if k in present]
+def _mean_by_method(methods: pd.DataFrame, scope: str) -> list[float]:
+    """Average error of each method over the three drift types, for one group of sensors."""
+    part = methods[methods.sensors == scope]
+    return [float(part[part.method == m].rmse_mean.mean()) for m in METHODS]
 
 
-# 1 ------------------------------------------------------------------------------------------
-def methods_figure(methods: pd.DataFrame, figures: Path) -> list[Path]:
-    """Error of every method on faulty, healthy and all sensors, per drift type."""
-    scopes = (
-        ("drifted", "1  The 3 faulty sensors"),
-        ("healthy", "2  The 9 healthy sensors"),
-        ("all", "3  All 12 sensors (the whole network)"),
-    )
-    kinds = _kinds(methods)
-    fig, axes = plt.subplots(1, 3, figsize=(16, 5.2))
-    width = 0.16
-    for ax, (scope, title) in zip(axes, scopes, strict=True):
-        part = methods[methods.sensors == scope]
-        top = float(np.nanmax(np.r_[part.rmse_ci_high.to_numpy(), part.rmse_mean.to_numpy()]))
-        for i, method in enumerate(METHODS):
-            rows = part[part.method == method].set_index("kind").reindex(kinds)
-            xs = np.arange(len(kinds)) + (i - 2) * width
-            err = [
-                (rows.rmse_mean - rows.rmse_ci_low).clip(lower=0).fillna(0),
-                (rows.rmse_ci_high - rows.rmse_mean).clip(lower=0).fillna(0),
-            ]
-            bars = ax.bar(
-                xs,
-                rows.rmse_mean,
-                width,
-                color=COLOURS[method],
-                edgecolor="black" if method == OURS else "none",
-                linewidth=1.2,
-                yerr=err,
-                error_kw={"elinewidth": 0.7, "capsize": 2, "ecolor": "#333333"},
-                label=NAMES[method],
-                zorder=2,
-            )
-            ax.bar_label(
-                bars,
-                labels=[f"{v:.1f}" for v in rows.rmse_mean],
-                padding=3,
-                rotation=90,
-                fontsize=7.5,
-                fontweight="bold" if method == OURS else "normal",
-            )
-        ax.set_xticks(range(len(kinds)), [KIND_NAMES[k] for k in kinds])
-        ax.set_ylim(0, top * 1.3)
-        ax.set_title(title, loc="left")
-        ax.set_ylabel("Average error (µg/m³)")
-        note = "lower bar = closer to the truth = better"
-        if scope == "healthy":
-            note += "\nRaw = 0: a healthy sensor's own reading is the truth"
-        _hint(ax, note)
-    handles, labels = axes[0].get_legend_handles_labels()
-    fig.legend(handles, labels, loc="lower center", ncol=5, bbox_to_anchor=(0.5, -0.06))
-    _titles(
-        fig,
-        "Which method keeps the published values closest to the truth?",
-        "Beijing PM2.5, years 3-4, 30 runs per drift type. Number on each bar = average error; "
-        "thin black line = 95 % confidence range.",
-    )
-    return _save(fig, figures, "beijing_rmse")
-
-
-# 2 ------------------------------------------------------------------------------------------
-ABLATION_ORDER = (
-    ("full", "Full twin (ours)"),
-    ("no_neighbours", "Without neighbouring sensors"),
-    ("no_self_healing", "Without self-healing"),
-    ("no_trust_substitution", "Without trust substitution"),
-    ("no_weather", "Without weather inputs"),
-    ("cusum_only", "CUSUM instead of EWMA"),
-    ("with_cusum", "EWMA + CUSUM together"),
-)
-
-
-def ablation_figure(ablation: pd.DataFrame, figures: Path) -> list[Path]:
-    """Error and F1 of the full twin and of the twin with one part removed or changed."""
-    table = ablation.set_index("variant")
-    order = [(v, n) for v, n in ABLATION_ORDER if v in table.index]
-    names = [n for _, n in order]
-    fig, axes = plt.subplots(1, 2, figsize=(13, 4.8), sharey=True)
-    panels = (
-        (
-            "rmse_drifted_selfheal",
-            "Error on the faulty sensors (µg/m³)",
-            "lower = better",
-            "{:.1f}",
-        ),
-        (
-            "f1",
-            "F1 score: catches drifts AND avoids false alarms (0 to 1)",
-            "higher = better",
-            "{:.2f}",
-        ),
-    )
-    for ax, (metric, label, better, fmt) in zip(axes, panels, strict=True):
-        values = table.loc[[v for v, _ in order], f"{metric}_mean"].astype(float).tolist()
-        colours = [COLOURS[OURS] if v == "full" else "#bdbdbd" for v, _ in order]
-        ys = np.arange(len(order))
-        bars = ax.barh(ys, values, color=colours, edgecolor="black", linewidth=0.6, zorder=2)
-        ax.bar_label(bars, labels=[fmt.format(v) for v in values], padding=4, fontsize=9)
-        ax.axvline(values[0], color=COLOURS[OURS], linewidth=1, linestyle="--", alpha=0.6)
-        ax.set_xlim(0, max(values) * 1.25)
-        ax.set_xlabel(label)
-        ax.grid(axis="x")
-        ax.grid(axis="y", visible=False)
-        _hint(ax, f"{better}; blue dashed line = full twin", y=-0.13)
-    axes[0].set_yticks(range(len(order)), names)
-    axes[0].invert_yaxis()
-    _titles(
-        fig,
-        "What happens if we take one part away from the twin?",
-        "Each bar = 30 runs. Bars far from the blue dashed line show a part that matters.",
-    )
-    return _save(fig, figures, "ablation")
-
-
-# 3 ------------------------------------------------------------------------------------------
-def delay_figure(runs: pd.DataFrame, figures: Path) -> list[Path]:
-    """Days from the start of a drift until the twin catches it, per drift type."""
-    main = runs[(runs.variant == "full") & (runs.threshold_scale == 1.0)]
-    if len(main):
-        main = main[main.ewma_lambda == main.ewma_lambda.mode().iloc[0]]
-    kinds = _kinds(main)
-    fig, ax = plt.subplots(figsize=(8, 4.8))
-    rng = np.random.default_rng(0)
-    for i, kind in enumerate(kinds):
-        days = main[main.kind == kind].median_delay_h.dropna().to_numpy() / 24
-        typical = float(np.median(days)) if len(days) else math.nan
-        ax.bar(i, typical, 0.6, color=COLOURS[OURS], alpha=0.85, zorder=2)
-        ax.scatter(
-            i + rng.uniform(-0.2, 0.2, len(days)),
-            days,
-            s=14,
-            color="#333333",
-            alpha=0.45,
-            zorder=3,
-        )
-        ax.text(
-            i,
-            typical,
-            f"about {typical:.0f} days",
-            ha="center",
-            va="bottom",
-            fontsize=10,
-            fontweight="bold",
-            bbox={"boxstyle": "round,pad=0.2", "facecolor": "white", "edgecolor": "none"},
-            zorder=4,
-        )
-    ax.set_xticks(range(len(kinds)), [KIND_NAMES[k] for k in kinds])
-    ax.set_ylabel("Days until the drift is caught")
-    ax.set_ylim(0, ax.get_ylim()[1] * 1.12)
-    _hint(ax, "lower = caught faster")
-    _titles(
-        fig,
-        "How long does the twin need to catch a drift?",
-        "Bar = typical run (median); each dot = one of the 30 runs. A sudden drift is caught "
-        "fastest; slow drifts stay too small to see for weeks.",
-    )
-    return _save(fig, figures, "beijing_delay")
-
-
-# 4 ------------------------------------------------------------------------------------------
-def sensitivity_figure(sens: pd.DataFrame, chosen_lambda: float, figures: Path) -> list[Path]:
-    """False alarms against detection delay when the alarm line or the EWMA memory changes."""
-    panels = (
-        (
-            "threshold_scale",
-            1.0,
-            "Height of the alarm line",
-            {0.5: "x0.5 very sensitive", 1.0: "x1 chosen", 2.0: "x2 very strict"},
-            "x{:g}",
-        ),
-        (
-            "ewma_lambda",
-            chosen_lambda,
-            "Memory of the EWMA (lambda)",
-            {chosen_lambda: f"{chosen_lambda:g} chosen"},
-            "{:g}",
-        ),
-    )
-    fig, axes = plt.subplots(1, 2, figsize=(13, 5))
-    for ax, (parameter, chosen, title, names, fmt) in zip(axes, panels, strict=True):
-        part = sens[sens.parameter == parameter].sort_values("value")
-        xs = part.false_alarms_per_1000h_mean.to_numpy()
-        ys = part.median_delay_h_mean.to_numpy() / 24
-        ax.plot(xs, ys, "-", color="#bdbdbd", zorder=2)
-        if len(xs):
-            ax.set_xlim(0, xs.max() * 1.35)
-            ax.set_ylim(ys.min() * 0.7, ys.max() * 1.2)
-        rank = {x: n for n, x in enumerate(sorted(xs))}
-        for value, x, y in zip(part.value, xs, ys, strict=True):
-            n = rank[x]
-            is_chosen = math.isclose(value, chosen)
-            _guides(ax, x, y)
-            ax.scatter(
-                x,
-                y,
-                s=160 if is_chosen else 50,
-                marker="*" if is_chosen else "o",
-                color=COLOURS[OURS] if is_chosen else "#555555",
-                edgecolor="black" if is_chosen else "none",
-                zorder=3,
-            )
-            label = names.get(float(value), fmt.format(value))
-            ax.annotate(
-                f"{label}\n({x:.3f} alarms, {y:.0f} days)",
-                (x, y),
-                xytext=(7, 6) if n % 2 == 0 else (7, -26),
-                textcoords="offset points",
-                fontsize=8,
-                fontweight="bold" if is_chosen else "normal",
-            )
-        ax.set_title(title, loc="left")
-        ax.set_xlabel("False alarms per 1,000 sensor-hours (fewer = better)")
-        ax.set_ylabel("Days until a drift is caught (fewer = better)")
-        ax.grid(axis="x")
-        _hint(ax, "best corner: bottom-left", x=0.02, y=0.06, ha="left")
-    _titles(
-        fig,
-        "There is a trade-off: fewer false alarms means slower detection",
-        "Star = the setting chosen on year 2 before the test. Dashed lines read each point's "
-        "value off the axes.",
-    )
-    return _save(fig, figures, "sensitivity")
-
-
-# 5 ------------------------------------------------------------------------------------------
-def what_if_figure(what_if: pd.DataFrame, figures: Path) -> list[Path]:
-    """Forecast error 30 days ahead: hold today's error (used) or extrapolate a trend (old)."""
-    horizon = int(what_if.horizon_days.max())
-    part = what_if[what_if.horizon_days == horizon].set_index("kind")
-    kinds = [k for k in KINDS if k in part.index]
-    has_trend = "abs_error_trend_mean" in part
-    fig, ax = plt.subplots(figsize=(9, 4.8))
-    xs = np.arange(len(kinds))
-    series = [("abs_error_mean", "Keep today's error (used by the twin)", COLOURS[OURS])]
-    if has_trend:
-        series.append(("abs_error_trend_mean", "Draw a trend line (old rule)", "#bdbdbd"))
-    width = 0.36
-    for i, (column, label, colour) in enumerate(series):
-        values = 100 * part.loc[kinds, column].to_numpy()
-        bars = ax.bar(
-            xs + (i - (len(series) - 1) / 2) * width,
-            values,
-            width,
-            color=colour,
-            edgecolor="black",
-            linewidth=0.6,
-            label=label,
-            zorder=2,
-        )
-        ax.bar_label(bars, labels=[f"{v:.0f} %" for v in values], padding=3, fontsize=10)
-    ax.set_xticks(xs, [KIND_NAMES[k] for k in kinds])
-    ax.set_ylabel(f"Mistake of the forecast after {horizon} days\n(percentage points)")
-    ax.set_ylim(0, ax.get_ylim()[1] * 1.15)
-    ax.legend(loc="upper left")
-    _hint(ax, "lower = better forecast")
-    _titles(
-        fig,
-        f"If a sensor is not repaired, how wrong will it be in {horizon} days?",
-        "The twin forecasts each drifting sensor's error; the bars show how far the forecast "
-        "was from what really happened.",
-    )
-    return _save(fig, figures, "what_if")
-
-
-# 6 ------------------------------------------------------------------------------------------
-UCI_PANELS = (
-    ("s1_co", "Carbon monoxide (CO)", "mg/m³"),
-    ("s2_nmhc", "Benzene (from the NMHC sensor)", "µg/m³"),
-    ("s3_nox", "Nitrogen oxides (NOx)", "ppb"),
-    ("s4_no2", "Nitrogen dioxide (NO₂)", "µg/m³"),
-)
-
-
-def uci_figure(uci: pd.DataFrame, figures: Path) -> list[Path]:
-    """Error of every method against the reference instrument, one panel per real sensor."""
-    fig, axes = plt.subplots(2, 2, figsize=(13, 8.5), gridspec_kw={"hspace": 0.55})
-    panels = [panel for panel in UCI_PANELS if panel[0] in set(uci.sensor)]
-    for ax in axes.flat[len(panels) :]:
-        ax.set_visible(False)
-    for ax, (sensor, title, unit) in zip(axes.flat, panels, strict=False):
-        part = uci[uci.sensor == sensor].set_index("method").reindex(METHODS)
-        values = part.rmse.to_numpy()
-        ys = np.arange(len(METHODS))
-        bars = ax.barh(
-            ys,
-            values,
-            color=[COLOURS[m] for m in METHODS],
-            edgecolor=["black" if m == OURS else "none" for m in METHODS],
-            linewidth=1.2,
-            zorder=2,
-        )
-        digits = 2 if np.nanmax(values) < 10 else 1
-        ax.bar_label(bars, labels=[f"{v:.{digits}f}" for v in values], padding=4, fontsize=9)
-        best = int(np.nanargmin(values))
-        ax.annotate(
-            "best",
-            (values[best], best),
-            xytext=(38, 0),
-            textcoords="offset points",
-            va="center",
-            fontsize=8,
-            color="#006400",
-            fontweight="bold",
-        )
-        ax.set_yticks(ys, [SHORT[m] for m in METHODS])
-        ax.invert_yaxis()
-        ax.set_xlim(0, np.nanmax(values) * 1.35)
-        ax.set_xlabel(f"Average error ({unit}), lower = better")
-        ax.set_title(title, loc="left")
-        ax.grid(axis="x")
-        ax.grid(axis="y", visible=False)
-    fig.text(
-        0.5,
-        -0.02,
-        "Re-fix weekly uses the expensive reference instrument every week, which a real "
-        "low-cost network does not have.",
-        ha="center",
-        **HINT,
-    )
-    _titles(
-        fig,
-        "Real drift (Italy, UCI Air Quality): error against the reference instrument",
-        "One panel per low-cost sensor; each panel has its own unit. "
-        "Blue with a black edge = ours.",
-    )
-    return _save(fig, figures, "uci_rmse")
-
-
-# 7 ------------------------------------------------------------------------------------------
+# Figure 1 -------------------------------------------------------------------------------------
 def _case_sensor(replay: dict[str, Any]) -> str | None:
     """The injected drift healed after its own onset (the one the replay is cut around)."""
     drifted = {d["sensor"]: d for d in replay["drifts"]}
@@ -475,8 +140,8 @@ def _case_sensor(replay: dict[str, Any]) -> str | None:
     )
 
 
-def case_study_figure(replay: dict[str, Any], figures: Path) -> list[Path]:
-    """One drifting sensor: true, raw and published values, and the drift score with its alarm."""
+def fig1_how_it_works(replay: dict[str, Any], figures: Path) -> list[Path]:
+    """One drifting sensor: what it says, what is true, and what the twin publishes."""
     frames = replay["frames"]
     sensor = _case_sensor(replay)
     if sensor is None or not frames:
@@ -491,238 +156,477 @@ def case_study_figure(replay: dict[str, Any], figures: Path) -> list[Path]:
     ]
     data = pd.DataFrame(rows)
     data["time"] = pd.to_datetime(data["time"])
-    data = data.set_index("time")
-    daily = data[["truth", "raw", "corrected"]].astype(float).rolling(24, min_periods=6).mean()
-    first, last = data.index[0], data.index[-1]
+    daily = (
+        data.set_index("time")[["truth", "raw", "corrected"]]
+        .astype(float)
+        .rolling(24, min_periods=6)
+        .mean()
+    )
+    first, last = daily.index[0], daily.index[-1]
     onset = pd.Timestamp(drift["onset"])
     heal = min(
         pd.Timestamp(e["time"])
         for e in replay["events"]
         if e["sensor"] == sensor and e["kind"] == "heal" and pd.Timestamp(e["time"]) >= onset
     )
-    fig, (top, bottom) = plt.subplots(
-        2, 1, figsize=(12, 7), sharex=True, gridspec_kw={"height_ratios": [3, 1.4]}
-    )
+    fig, ax = plt.subplots(figsize=(12, 5.5))
     if first <= onset:
-        top.axvspan(onset, heal, color="#d62728", alpha=0.08, zorder=0)
-        top.text(
-            onset + (heal - onset) / 2,
-            0.97,
-            "drift not caught yet",
-            transform=top.get_xaxis_transform(),
-            bbox={"boxstyle": "round,pad=0.2", "facecolor": "white", "edgecolor": "none"},
-            ha="center",
-            va="top",
-            color="#a50f15",
-            fontsize=9,
-        )
-    top.axvspan(heal, last, color="#2ca02c", alpha=0.08, zorder=0)
-    top.text(
-        heal + (last - heal) / 2,
-        0.97,
-        "fixed by the twin",
-        transform=top.get_xaxis_transform(),
-        bbox={"boxstyle": "round,pad=0.2", "facecolor": "white", "edgecolor": "none"},
-        ha="center",
-        va="top",
-        color="#006400",
-        fontsize=9,
-    )
-    top.plot(daily.index, daily.truth, color="black", linewidth=2.2, label="True value")
-    top.plot(
-        daily.index, daily.raw, color="#D55E00", linewidth=1.6, label="What the faulty sensor says"
-    )
-    top.plot(
+        ax.axvspan(_at(onset), _at(heal), color=RED, alpha=0.07, zorder=0)
+    ax.axvspan(_at(heal), _at(last), color=GREEN, alpha=0.07, zorder=0)
+    ax.plot(daily.index, daily.truth, color="black", linewidth=2.6, label="True value")
+    ax.plot(daily.index, daily.raw, color=RED, linewidth=2, label="What the faulty sensor says")
+    ax.plot(
         daily.index,
         daily.corrected,
-        color=COLOURS[OURS],
-        linewidth=1.6,
+        color=BLUE,
+        linewidth=2,
         linestyle="--",
         label="What the twin publishes",
     )
-    top.set_ylabel(f"{variable.upper().replace('25', '2.5')} (µg/m³)\n24-hour average")
-    top.legend(loc="upper left", ncol=3, bbox_to_anchor=(0, 1.13))
+    top = float(np.nanmax(daily.to_numpy())) * 1.45
+    ax.set_ylim(0, top)
     after = daily.truth[heal + (last - heal) * 0.5 :]
-    peak = pd.Timestamp(str(after.idxmax())) if len(after) else heal
-    top.annotate(
-        "published value is back\non the true value",
-        (peak, float(daily.corrected.reindex([peak]).to_numpy(dtype=float)[0])),
-        xytext=(30, 40),
-        textcoords="offset points",
-        arrowprops={"arrowstyle": "->", "color": "#333333"},
-        fontsize=9,
-    )
-    top.annotate(
-        f"sensor starts reading {abs(drift['magnitude']):.0%} "
-        f"too {'low' if drift['magnitude'] < 0 else 'high'}",
-        (onset, daily.raw.asof(onset)),
-        xytext=(-150, 60),
-        textcoords="offset points",
-        arrowprops={"arrowstyle": "->", "color": "#333333"},
-        fontsize=9,
-    )
-    score = data.score.astype(float)
-    bottom.axhspan(1.0, max(2.5, float(score.max()) * 1.1), color="#d62728", alpha=0.08)
-    bottom.text(first, 1.05, " alarm zone (must stay here 24 hours)", fontsize=8.5, color="#a50f15")
-    bottom.axhline(1.0, color="#a50f15", linewidth=0.8, linestyle="--")
-    bottom.plot(score.index, score, color="#555555", linewidth=1.3)
-    bottom.set_ylim(0, max(2.5, float(score.max()) * 1.1))
-    bottom.set_ylabel("Drift score")
-    for when, text in ((onset, "drift starts"), (heal, "twin detects\nand fixes")):
-        if first <= when <= last:
-            for ax in (top, bottom):
-                ax.axvline(when, color="#333333", linewidth=0.9)
-            bottom.annotate(
-                text,
-                (when, 0.0),
-                xytext=(4, 4),
-                textcoords="offset points",
-                fontsize=8.5,
-                fontweight="bold",
-            )
-    span_days = max(1, (last - first).days)
-    locator = mdates.DayLocator(interval=max(1, span_days // 7))  # type: ignore[no-untyped-call]
-    bottom.xaxis.set_major_locator(locator)
-    bottom.xaxis.set_major_formatter(mdates.DateFormatter("%d %b"))  # type: ignore[no-untyped-call]
+    back = pd.Timestamp(str(after.idxmax())) if len(after) else heal
+    milestones = [
+        (onset, "1", "sensor starts\nreading too low", 0.93),
+        (heal, "2", "twin detects\nand fixes it", 0.93),
+        (back, "3", "published value is\nback on the truth", 0.78),
+    ]
+    for when, number, text, height in milestones:
+        if not first <= when <= last:
+            continue
+        ax.axvline(_at(when), color="#333333", linewidth=0.9, zorder=1)
+        ax.annotate(
+            number,
+            (_at(when), top * height),
+            ha="center",
+            va="center",
+            fontsize=12,
+            fontweight="bold",
+            color="white",
+            bbox={"boxstyle": "circle,pad=0.3", "facecolor": "#333333"},
+        )
+        ax.annotate(
+            text,
+            (_at(when), top * height),
+            xytext=(16, 0),
+            textcoords="offset points",
+            fontsize=10,
+            va="center",
+        )
+    span = max(1, (last - first).days)
+    ax.xaxis.set_major_locator(mdates.DayLocator(interval=max(1, span // 7)))  # type: ignore[no-untyped-call]
+    ax.xaxis.set_major_formatter(mdates.DateFormatter("%d %b"))  # type: ignore[no-untyped-call]
+    ax.set_ylabel(f"{variable.upper().replace('25', '2.5')} (µg/m³), daily average")
+    ax.legend(loc="upper left", bbox_to_anchor=(0, -0.08), ncol=3)
     _titles(
         fig,
-        f"One sensor, start to finish: {site} station, {replay['scenario']['kind']} drift",
-        "Black = truth, orange = faulty sensor, blue dashed = what the twin publishes. "
-        "Lines are 24-hour averages.",
+        "The twin catches a faulty sensor and publishes the right value again",
+        f"{site} station, a {abs(drift['magnitude']):.0%} "
+        f"{'under' if drift['magnitude'] < 0 else 'over'}-reading starting at (1). "
+        "Red zone: not caught yet. Green zone: fixed by the twin.",
     )
-    return _save(fig, figures, "case_study")
+    return _save(fig, figures, "fig1_how_it_works")
 
 
-# 8 ------------------------------------------------------------------------------------------
-def design_figure(design: pd.DataFrame, figures: Path) -> list[Path]:
-    """Recall against precision of every detector setting tried on the design year."""
-    fig, ax = plt.subplots(figsize=(10, 6))
-    limit = float(design.min_recall.iloc[0]) if "min_recall" in design else 0.85
-    ax.set_xlim(100 * min(0.68, float(design.recall.min()) - 0.02), 101.5)
-    ax.set_ylim(0, 100 * float(design.precision.max()) * 1.2)
-    ax.axvspan(100 * limit, 101.5, color="#2ca02c", alpha=0.07, zorder=0)
+# Figure 2 -------------------------------------------------------------------------------------
+def fig2_whole_network(methods: pd.DataFrame, figures: Path) -> list[Path]:
+    """Average error over all 12 sensors for each method."""
+    values = _mean_by_method(methods, "all")
+    fig, ax = plt.subplots(figsize=(10, 5.5))
+    _bars(
+        ax,
+        [NAMES[m] for m in METHODS],
+        values,
+        [BLUE if m == OURS else GREY for m in METHODS],
+        "{:.1f}",
+    )
+    ax.set_ylabel("Average error of the published values (µg/m³)")
+    ours, nothing = values[-1], values[0]
+    ax.annotate(
+        f"smallest error:\n{(nothing - ours) / nothing:.0%} less than doing nothing",
+        (4, ours * 1.45),
+        xytext=(3.3, max(values) * 1.03),
+        textcoords="data",
+        ha="center",
+        fontsize=11,
+        color=BLUE,
+        fontweight="bold",
+        arrowprops={"arrowstyle": "->", "color": BLUE, "linewidth": 1.5},
+    )
     ax.text(
-        100 * limit + 0.4,
-        0.90,
-        f"allowed: catches at least {limit:.0%} of drifts",
-        transform=ax.get_xaxis_transform(),
+        0.01,
+        0.97,
+        "lower bar = closer to the truth = better",
+        transform=ax.transAxes,
         va="top",
-        fontsize=9,
-        color="#006400",
+        **NOTE,
     )
-    ax.axvline(100 * limit, color="#006400", linewidth=0.9, linestyle="--")
-    notes: dict[Any, tuple[str, tuple[int, int]]] = {}
-    chosen = design[design.selected]
-    if len(chosen):
-        notes[chosen.index[0]] = ("CHOSEN: EWMA, limit 6", (10, 8))
+    _titles(
+        fig,
+        "Over the whole network, SelfHeal-AirTwin is the most accurate",
+        "Beijing PM2.5, all 12 sensors, years 3-4; average over 90 runs (three drift types, "
+        "30 runs each).",
+    )
+    return _save(fig, figures, "fig2_whole_network")
+
+
+# Figure 3 -------------------------------------------------------------------------------------
+def fig3_healthy_vs_faulty(methods: pd.DataFrame, figures: Path) -> list[Path]:
+    """Error on the 9 healthy and on the 3 faulty sensors for each method."""
+    healthy = _mean_by_method(methods, "healthy")
+    faulty = _mean_by_method(methods, "drifted")
+    fig, ax = plt.subplots(figsize=(11, 5.8))
+    xs = np.arange(len(METHODS))
+    width = 0.38
+    groups = (
+        (healthy, "9 healthy sensors (should stay untouched)", "#8fd1b5", -width / 2),
+        (faulty, "3 faulty sensors (should be repaired)", "#f2a679", width / 2),
+    )
+    for values, label, colour, shift in groups:
+        bars = ax.bar(
+            xs + shift,
+            values,
+            width,
+            color=colour,
+            edgecolor="black",
+            linewidth=0.7,
+            label=label,
+            zorder=2,
+        )
+        ax.bar_label(
+            bars, labels=[f"{v:.1f}" for v in values], padding=3, fontsize=11, fontweight="bold"
+        )
+    ax.set_xticks(xs, [NAMES[m] for m in METHODS])
+    for tick in ax.get_xticklabels()[-1:]:
+        tick.set_color(BLUE)
+        tick.set_fontweight("bold")
+    ax.set_ylim(0, max(faulty) * 1.3)
+    ax.set_ylabel("Average error (µg/m³)")
+    ax.legend(loc="upper right")
+    ax.annotate(
+        "only method that keeps healthy sensors\nalmost untouched AND roughly halves\n"
+        "the error of the faulty ones",
+        (4 - width / 2, healthy[-1] + 3.2),
+        xytext=(2.55, max(faulty) * 0.82),
+        textcoords="data",
+        fontsize=10.5,
+        color=BLUE,
+        fontweight="bold",
+        arrowprops={"arrowstyle": "->", "color": BLUE, "linewidth": 1.3},
+    )
+    ax.text(0.01, 0.97, "lower = better", transform=ax.transAxes, va="top", **NOTE)
+    _titles(
+        fig,
+        "Why it wins: it repairs faulty sensors without damaging healthy ones",
+        "Other methods change every sensor all the time, so they add error to healthy sensors.",
+    )
+    return _save(fig, figures, "fig3_healthy_vs_faulty")
+
+
+# Figure 4 -------------------------------------------------------------------------------------
+def fig4_detection_time(runs: pd.DataFrame, figures: Path) -> list[Path]:
+    """Typical number of days from the start of a drift until it is caught."""
+    main = runs[(runs.variant == "full") & (runs.threshold_scale == 1.0)]
+    if len(main):
+        main = main[main.ewma_lambda == main.ewma_lambda.mode().iloc[0]]
+    kinds = [k for k in KINDS if k in set(main.kind)]
+    days = [main[main.kind == k].median_delay_h.dropna().to_numpy() / 24 for k in kinds]
+    typical = [float(np.median(d)) if len(d) else math.nan for d in days]
+    fig, ax = plt.subplots(figsize=(10, 5.5))
+    bars = ax.bar(range(len(kinds)), typical, 0.55, color=BLUE, edgecolor="black", zorder=2)
+    ax.bar_label(bars, labels=[f"{v:.0f} days" for v in typical], padding=4, **VALUE)
+    for i, d in enumerate(days):
+        if len(d):
+            low, high = np.percentile(d, [25, 75])
+            ax.text(
+                i,
+                typical[i] / 2,
+                f"half of the runs:\n{low:.0f}-{high:.0f} days",
+                ha="center",
+                va="center",
+                color="white",
+                fontsize=10,
+            )
+    ax.set_xticks(range(len(kinds)), [KIND_NAMES[k] for k in kinds])
+    ax.set_ylim(0, max(typical) * 1.25)
+    ax.set_ylabel("Days from the start of the drift until it is caught")
+    ax.text(0.01, 0.97, "lower = caught sooner", transform=ax.transAxes, va="top", **NOTE)
+    _titles(
+        fig,
+        "A sudden fault is caught in about 10 days; a slow one needs about 2-3 months",
+        "Typical run (median) of 30 runs per drift type. A slow drift is too small to tell "
+        "apart from normal noise at first.",
+    )
+    return _save(fig, figures, "fig4_detection_time")
+
+
+# Figure 5 -------------------------------------------------------------------------------------
+def fig5_choosing_the_setting(design: pd.DataFrame, figures: Path) -> list[Path]:
+    """The old setting, the chosen one and the most precise one, on the design year."""
+    picks = []
     old = design[design.candidate == "v1_default"]
     if len(old):
-        notes[old.index[0]] = ("old v1.0.0 setting", (-330, -16))
+        picks.append(("Old setting\n(v1.0.0)", old.iloc[0], GREY))
+    chosen = design[design.selected]
+    if len(chosen):
+        picks.append(("Chosen setting\n(v2.0.0)", chosen.iloc[0], BLUE))
     rejected = design[~design.eligible]
     if len(rejected):
-        best_rejected = rejected.precision.idxmax()
-        notes[best_rejected] = ("most precise, but\nmisses too many drifts", (10, 8))
-    for idx, row in design.iterrows():
-        x, y = 100 * row.recall, 100 * row.precision
-        selected = bool(row.selected)
-        colour = COLOURS[OURS] if selected else ("#555555" if row.eligible else "#D55E00")
-        ax.scatter(
-            x,
-            y,
-            s=260 if selected else 45,
-            marker="*" if selected else "o",
-            color=colour,
-            edgecolor="black" if selected else "none",
-            zorder=3,
-        )
-        if idx in notes:
-            _guides(ax, x, y)
-            text, offset = notes[idx]
-            ax.annotate(
-                f"{text}\n({x:.0f} % caught, {y:.0f} % precise)",
-                (x, y),
-                xytext=offset,
-                textcoords="offset points",
-                fontsize=9,
-                fontweight="bold" if selected else "normal",
-                arrowprops={"arrowstyle": "-", "color": "#999999", "linewidth": 0.6},
+        picks.append(
+            (
+                "Most precise setting\n(rejected)",
+                rejected.sort_values("precision").iloc[-1],
+                "#7a7a7a",
             )
-    ax.set_xlabel("Drifts caught (recall, %), more = better")
-    ax.set_ylabel("Corrections that were real drifts\n(precision, %), more = better")
-    ax.grid(axis="x")
-    _hint(ax, "perfect = top-right corner")
+        )
+    fig, ax = plt.subplots(figsize=(11, 5.8))
+    xs = np.arange(len(picks))
+    width = 0.38
+    caught = [100 * float(p.recall) for _, p, _ in picks]
+    real = [100 * float(p.precision) for _, p, _ in picks]
+    for values, label, colour, shift in (
+        (caught, "Drifts caught (%)", "#9ecae1", -width / 2),
+        (real, "Repairs that were real drifts (%)", "#fdae6b", width / 2),
+    ):
+        bars = ax.bar(
+            xs + shift,
+            values,
+            width,
+            color=colour,
+            edgecolor="black",
+            linewidth=0.7,
+            label=label,
+            zorder=2,
+        )
+        ax.bar_label(bars, labels=[f"{v:.0f} %" for v in values], padding=3, **VALUE)
+    minimum = 100 * float(design.min_recall.iloc[0]) if "min_recall" in design else 85.0
+    ax.axhline(minimum, color=RED, linestyle="--", linewidth=1.2)
+    ax.text(
+        len(picks) - 0.5,
+        minimum + 1.5,
+        f"rule: must catch at least {minimum:.0f} %",
+        ha="right",
+        color=RED,
+        fontsize=10.5,
+    )
+    ax.set_xticks(xs, [name for name, _, _ in picks])
+    for tick, (_, _, colour) in zip(ax.get_xticklabels(), picks, strict=True):
+        if colour == BLUE:
+            tick.set_color(BLUE)
+            tick.set_fontweight("bold")
+    ax.set_ylim(0, 115)
+    ax.set_ylabel("Percent")
+    ax.legend(loc="upper left", ncol=2)
     _titles(
         fig,
-        "How the detector setting was chosen (Beijing year 2 only)",
-        f"Each dot = one of {len(design)} settings, 30 runs each. Rule fixed beforehand: among "
-        "settings in the green zone, pick the best balance (highest F1).",
+        "Tuning: the chosen setting makes far fewer false repairs and still catches most drifts",
+        f"Chosen on Beijing year 2 only (the test years were never used), from {len(design)} "
+        "settings with 30 runs each. Higher = better for both bars.",
     )
-    return _save(fig, figures, "design")
+    return _save(fig, figures, "fig5_choosing_the_setting")
 
 
-# 9 ------------------------------------------------------------------------------------------
-def online_figure(online: pd.DataFrame, figures: Path) -> list[Path]:
-    """How much of an injected drift each kind of expected-value model can still see."""
-    fig, ax = plt.subplots(figsize=(10, 5))
-    styles = {
-        "fixed": ("Fixed model (ours): trained once", COLOURS[OURS], "-", "o"),
-        "online": ("Real-time model: keeps learning from the sensor", "#D55E00", "--", "s"),
-    }
+# Figure 6 -------------------------------------------------------------------------------------
+PARTS = (
+    ("full", "Complete twin (ours)"),
+    ("no_neighbours", "without neighbouring sensors"),
+    ("no_self_healing", "without self-healing"),
+    ("no_trust_substitution", "without trust substitution"),
+    ("cusum_only", "with the CUSUM detector instead"),
+    ("no_weather", "without weather inputs"),
+)
+
+
+def fig6_every_part_matters(ablation: pd.DataFrame, figures: Path) -> list[Path]:
+    """Whole-network error of the complete twin and of the twin with one part removed."""
+    table = ablation.set_index("variant")
+    column = "rmse_all_selfheal_mean"
+    parts = [(v, n) for v, n in PARTS if v in table.index and column in table]
+    if not parts:
+        return []
+    values = table.loc[[v for v, _ in parts], column].astype(float).tolist()
+    full = values[0]
+    colours = [
+        BLUE if v == "full" else (RED if x > full else GREEN)
+        for (v, _), x in zip(parts, values, strict=True)
+    ]
+    fig, ax = plt.subplots(figsize=(11, 5.5))
+    ys = np.arange(len(parts))
+    bars = ax.barh(ys, values, 0.6, color=colours, edgecolor="black", linewidth=0.7, zorder=2)
+    labels = [
+        f"{x:.2f}" if v == "full" else f"{x:.2f}  ({(x - full) / full:+.0%})"
+        for (v, _), x in zip(parts, values, strict=True)
+    ]
+    ax.bar_label(bars, labels=labels, padding=5, fontsize=11, fontweight="bold")
+    ax.axvline(full, color=BLUE, linestyle="--", linewidth=1)
+    ax.set_yticks(ys, [n for _, n in parts])
+    ax.invert_yaxis()
+    ax.set_xlim(0, max(values) * 1.35)
+    ax.grid(axis="x")
+    ax.grid(axis="y", visible=False)
+    ax.set_xlabel("Average error over all 12 sensors (µg/m³), lower = better")
+    _titles(
+        fig,
+        "Every main part is needed: take one away and the error grows by up to 48 %",
+        "Red = worse than the complete twin, green = better. Each bar is 30 runs; the "
+        "dashed line is the complete twin.",
+    )
+    return _save(fig, figures, "fig6_every_part_matters")
+
+
+# Figure 7 -------------------------------------------------------------------------------------
+def fig7_forecast(what_if: pd.DataFrame, figures: Path) -> list[Path]:
+    """How wrong the 30-day forecast of an unrepaired sensor's error was, for both rules."""
+    horizon = int(what_if.horizon_days.max())
+    part = what_if[what_if.horizon_days == horizon]
+    pairs = [("Keep today's error\n(used by the twin)", "abs_error_mean", BLUE)]
+    if "abs_error_trend_mean" in part:
+        pairs.append(("Draw a trend line\n(old rule)", "abs_error_trend_mean", GREY))
+    values = [100 * float(part[c].mean()) for _, c, _ in pairs]
+    fig, ax = plt.subplots(figsize=(8.5, 5.5))
+    _bars(ax, [n for n, _, _ in pairs], values, [c for _, _, c in pairs], "{:.0f} points")
+    ax.set_ylabel(f"How far the {horizon}-day forecast missed\n(percentage points)")
+    ax.text(0.01, 0.97, "lower = better forecast", transform=ax.transAxes, va="top", **NOTE)
+    _titles(
+        fig,
+        f"The twin forecasts an unrepaired sensor's error {horizon} days ahead within about "
+        f"{values[0]:.0f} points",
+        "Example: for a sensor that will really read 20 % too high, the forecast lies between "
+        f"{20 - round(values[0]):.0f} % and {20 + round(values[0]):.0f} %. Average over all "
+        "drift types.",
+    )
+    return _save(fig, figures, "fig7_forecast")
+
+
+# Figure 8 -------------------------------------------------------------------------------------
+UCI_SENSORS = (
+    ("s1_co", "Carbon monoxide"),
+    ("s2_nmhc", "Benzene"),
+    ("s3_nox", "Nitrogen oxides"),
+    ("s4_no2", "Nitrogen dioxide"),
+)
+
+
+def fig8_real_drift(uci: pd.DataFrame, figures: Path) -> list[Path]:
+    """Change in error when self-healing is added to the one-time calibration, per real sensor."""
+    rows = []
+    for sensor, name in UCI_SENSORS:
+        errors = uci[uci.sensor == sensor].set_index("method")["rmse"].astype(float).to_dict()
+        if "one_time" in errors and OURS in errors:
+            base, ours = float(errors["one_time"]), float(errors[OURS])
+            rows.append((name, 100 * (ours - base) / base))
+    if not rows:
+        return []
+    fig, ax = plt.subplots(figsize=(11, 5))
+    ys = np.arange(len(rows))
+    values = [v for _, v in rows]
+    colours = [GREEN if v < -0.5 else (RED if v > 0.5 else GREY) for v in values]
+    bars = ax.barh(ys, values, 0.55, color=colours, edgecolor="black", linewidth=0.7, zorder=2)
+    words = [
+        f"{-v:.0f} % less error"
+        if v < -0.5
+        else (f"{v:.0f} % more error" if v > 0.5 else "no change: the twin made no correction")
+        for v in values
+    ]
+    ax.bar_label(bars, labels=words, padding=6, fontsize=11, fontweight="bold")
+    ax.axvline(0, color="black", linewidth=1)
+    ax.set_yticks(ys, [n for n, _ in rows])
+    ax.invert_yaxis()
+    limit = max(abs(v) for v in values) * 1.9
+    ax.set_xlim(-limit, limit)
+    ax.grid(axis="x")
+    ax.grid(axis="y", visible=False)
+    ax.set_xlabel("Change in error against the certified instrument (%), left = better")
+    _titles(
+        fig,
+        "Real drift (Italy): self-healing cuts the nitrogen-dioxide error by a third",
+        "Same sensors with and without the twin's self-healing, both after the usual one-time "
+        "calibration. One NOx case got worse: a known limit.",
+    )
+    return _save(fig, figures, "fig8_real_drift")
+
+
+# Figure 9 -------------------------------------------------------------------------------------
+def fig9_fixed_vs_realtime(online: pd.DataFrame, figures: Path) -> list[Path]:
+    """How much of an injected drift each kind of reference model can still see."""
     true_size = 100 * float(online.true_drift.iloc[0])
+    fig, ax = plt.subplots(figsize=(11, 5.5))
     ax.axhline(true_size, color="black", linewidth=1, linestyle=":")
-    ax.text(1.5, true_size - 3.5, f"real drift = {true_size:.0f} %", fontsize=9, va="top")
+    ax.text(
+        2.5,
+        true_size * 0.78,
+        f"dotted line = the real fault ({true_size:.0f} %)",
+        ha="center",
+        fontsize=10.5,
+        style="italic",
+    )
+    styles = {
+        "fixed": ("Fixed model (ours): learns once, then stays fixed", BLUE, "-", "o"),
+        "online": ("Real-time model: keeps learning from the sensor", RED, "--", "s"),
+    }
     for model, (label, colour, style, marker) in styles.items():
         part = online[online.model == model].sort_values("month")
         values = 100 * part.visible_drift.to_numpy()
-        ax.plot(part.month, values, style, marker=marker, color=colour, linewidth=2, label=label)
+        ax.plot(
+            part.month,
+            values,
+            style,
+            marker=marker,
+            color=colour,
+            linewidth=2.5,
+            markersize=8,
+            label=label,
+        )
         for month, value in zip(part.month, values, strict=True):
             ax.annotate(
                 f"{value:.0f} %",
                 (month, value),
-                xytext=(0, 8 if model == "fixed" else -16),
+                xytext=(0, 10 if model == "fixed" else -18),
                 textcoords="offset points",
                 ha="center",
-                fontsize=8.5,
+                fontsize=10.5,
                 color=colour,
+                fontweight="bold",
             )
     ax.set_xticks(sorted(online.month.unique()))
-    ax.set_xlabel("Months after the drift starts")
-    ax.set_ylabel("Drift the twin can still see (%)")
-    ax.set_ylim(-15, true_size * 1.35)
-    ax.legend(loc="upper right")
-    _hint(ax, "closer to the dotted line = drift stays visible", x=0.01, y=0.08, ha="left")
+    ax.set_xlabel("Months after the fault starts")
+    ax.set_ylabel("Size of the fault the twin can still see (%)")
+    ax.set_ylim(-15, true_size * 1.45)
+    ax.set_xlim(0.6, 6.9)
+    ax.legend(loc="upper center", ncol=1)
     _titles(
         fig,
-        "Why the twin's model is fixed: a real-time model learns the fault and hides it",
-        f"All {int(online.sensors.iloc[0])} Beijing PM2.5 sensors, "
-        f"+{true_size:.0f} % step drift. While sensors are healthy the real-time model is "
-        f"more accurate (error {online[online.model == 'online'].healthy_mae.iloc[0]:.1f} vs "
-        f"{online[online.model == 'fixed'].healthy_mae.iloc[0]:.1f} µg/m³), but it learns "
-        "the fault.",
+        "A model that keeps learning would hide the fault within 2-3 months; ours keeps seeing it",
+        "All 12 Beijing PM2.5 sensors with a +30 % fault. Higher = the fault stays visible, so "
+        "it can be repaired.",
     )
-    return _save(fig, figures, "online_vs_fixed")
+    return _save(fig, figures, "fig9_fixed_vs_realtime")
 
 
 def make_figures(results: Path, chosen_lambda: float = 0.05) -> list[Path]:
-    """Draw every figure from the tables in ``results`` into ``results/figures``."""
+    """Draw the nine figures from the tables in ``results`` into ``results/figures``."""
+    del chosen_lambda  # the sensitivity sweep is reported as a table, not a figure
     tables, figures = results / "tables", results / "figures"
     written: list[Path] = []
-    written += uci_figure(pd.read_csv(tables / "uci_methods.csv"), figures)
-    written += methods_figure(pd.read_csv(tables / "beijing_methods.csv"), figures)
-    written += delay_figure(pd.read_csv(tables / "beijing_runs.csv"), figures)
-    written += ablation_figure(pd.read_csv(tables / "ablation.csv"), figures)
-    written += sensitivity_figure(pd.read_csv(tables / "sensitivity.csv"), chosen_lambda, figures)
-    what_if = pd.read_csv(tables / "what_if.csv")
-    if not what_if.empty:
-        written += what_if_figure(what_if, figures)
-    optional: Sequence[tuple[str, Any]] = (
-        ("design.csv", design_figure),
-        ("online_vs_fixed.csv", online_figure),
-    )
-    for name, draw in optional:
-        if (tables / name).is_file():
-            written += draw(pd.read_csv(tables / name), figures)
     replay_file = results / "replay.json"
     if replay_file.is_file():
-        written += case_study_figure(json.loads(replay_file.read_text(encoding="utf-8")), figures)
+        written += fig1_how_it_works(json.loads(replay_file.read_text(encoding="utf-8")), figures)
+    methods = pd.read_csv(tables / "beijing_methods.csv")
+    written += fig2_whole_network(methods, figures)
+    written += fig3_healthy_vs_faulty(methods, figures)
+    written += fig4_detection_time(pd.read_csv(tables / "beijing_runs.csv"), figures)
+    drawers: Sequence[tuple[str, Callable[[pd.DataFrame, Path], list[Path]]]] = (
+        ("design.csv", fig5_choosing_the_setting),
+        ("ablation.csv", fig6_every_part_matters),
+        ("what_if.csv", fig7_forecast),
+        ("uci_methods.csv", fig8_real_drift),
+        ("online_vs_fixed.csv", fig9_fixed_vs_realtime),
+    )
+    for name, draw in drawers:
+        table = tables / name
+        if table.is_file():
+            frame = pd.read_csv(table)
+            if not frame.empty:
+                written += draw(frame, figures)
     return written

@@ -211,8 +211,18 @@ def test_figures_markdown_readme_and_replay(tmp_path: Path) -> None:
     _tables(tmp_path)
     written = report.make_figures(tmp_path)
     assert {p.suffix for p in written} == {".png", ".svg"}
-    assert len(written) == 16
-    assert {p.stem for p in written} >= {"design", "case_study"}
+    stems = {p.stem for p in written}
+    assert len(written) == 2 * len(stems)
+    assert stems == {
+        "fig1_how_it_works",
+        "fig2_whole_network",
+        "fig3_healthy_vs_faulty",
+        "fig4_detection_time",
+        "fig5_choosing_the_setting",
+        "fig6_every_part_matters",
+        "fig7_forecast",
+        "fig8_real_drift",
+    }
     block = report.results_markdown(tmp_path)
     assert "| s1_co | 1.00 | 0.90 | 0.70 | 0.80 | 0.60 |" in block
     assert "| step | 2 | 1.00 | 0.50 | 0.60 | 100 |" in block
