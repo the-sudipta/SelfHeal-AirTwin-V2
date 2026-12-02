@@ -153,6 +153,14 @@ Each hour, every sensor's reading passes the same cycle: the virtual entity pred
 | linear | 7.7 [7.2, 8.2] | 12.5 [11.9, 13.0] | 17.4 [16.9, 17.8] | 12.7 [12.3, 13.2] | 5.1 [4.7, 5.5] |
 | step | 7.7 [7.2, 8.3] | 12.5 [11.9, 13.0] | 17.4 [16.8, 17.9] | 12.7 [12.2, 13.3] | 5.3 [4.7, 5.8] |
 
+### Beijing PM2.5: hours with a correct published value, all sensors (%, within 25 % of the true value or 5 µg/m³)
+
+| Drift | Raw | One-time calibration | Rolling recalibration | Kalman gain tracking | SelfHeal-AirTwin |
+|---|---|---|---|---|---|
+| exponential | 90.4 | 78.7 | 77.8 | 96.0 | 93.8 |
+| linear | 90.1 | 78.0 | 77.7 | 95.9 | 95.1 |
+| step | 90.5 | 77.2 | 77.8 | 96.3 | 95.5 |
+
 ### Ablation (mean over runs)
 
 | Variant | F1 | False alarms / 1,000 h | RMSE drifted | RMSE healthy | RMSE all |

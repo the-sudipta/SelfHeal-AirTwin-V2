@@ -191,6 +191,8 @@ class BeijingExperiment:
     drift_types: tuple[str, ...]
     replay_days: int
     replay_after_heal_days: int  # the replay ends this long after the first healed drift
+    accuracy_relative: float  # an hour is correct within this share of the true value ...
+    accuracy_absolute: float  # ... or within this many units, whichever is larger
 
 
 @dataclass(frozen=True)
@@ -589,6 +591,8 @@ def _parse_experiments(raw: Mapping[str, Any], root: Path) -> ExperimentConfig:
         drift_types=types,
         replay_days=_positive_int(bj, "replay_days", bw),
         replay_after_heal_days=_positive_int(bj, "replay_after_heal_days", bw),
+        accuracy_relative=_positive_float(bj, "accuracy_relative", bw),
+        accuracy_absolute=_positive_float(bj, "accuracy_absolute", bw),
     )
     uci_raw = _require(raw, "uci", dict, where)
     pairs = _require(uci_raw, "pairs", dict, f"{where}.uci")

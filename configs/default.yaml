@@ -115,6 +115,8 @@ experiments:
     drift_types: [step, linear, exponential]
     replay_days: 30               # length of the replay exported for the web twin
     replay_after_heal_days: 7     # the replay ends 7 days after the first injected drift is healed
+    accuracy_relative: 0.25       # an hour counts as correct within 25 % of the true value (EU fixed-PM uncertainty) ...
+    accuracy_absolute: 5.0        # ... or within 5 ug/m3 when the air is clean (US EPA sensor intercept target)
   uci:
     pairs:                        # low-cost sensor -> co-located reference analyzer
       s1_co: co_ref
@@ -146,7 +148,7 @@ experiments:
     seeds: 10                     # repetitions per drift type and candidate
     min_recall: 0.85              # rule: the highest F1 among candidates that catch >= 85% of drifts
     candidates:                   # name: [method, ewma_limit, cusum_h, confirm_hours, smooth_hours]
-      v1_default: [both, 8.0, 30.0, 24, 24]      # the v1.0.0 setting
+      ewma8_cusum30: [both, 8.0, 30.0, 24, 24]
       confirm72: [both, 8.0, 30.0, 72, 24]
       confirm168: [both, 8.0, 30.0, 168, 24]
       smooth72: [both, 8.0, 30.0, 24, 72]
@@ -166,7 +168,7 @@ experiments:
     threshold_scales: [1.0, 2.0]
     ewma_lambdas: [0.05]
     ablation: [full, no_trust_substitution]
-    design_candidates: [v1_default, ewma6]
+    design_candidates: [ewma8_cusum30, ewma6]
 
 api:                            # airtwin serve: the live twin behind the web frontend
   host: 0.0.0.0                 # listen on every interface inside the container

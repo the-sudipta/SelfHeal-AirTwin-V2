@@ -1,4 +1,8 @@
-"""Error and detection metrics.
+"""Error, agreement and detection metrics.
+
+Published values are scored by RMSE and MAE (error), R² (agreement with the truth) and the share
+of hours that are correct: within a relative band of the true value, or within an absolute band
+when the true value is small.
 
 Detection is scored per injected drift and per alarm:
 
@@ -33,6 +37,28 @@ def mae(estimate: np.ndarray, truth: np.ndarray) -> float:
     """Mean absolute error over the positions where both are present."""
     ok = ~(np.isnan(estimate) | np.isnan(truth))
     return float(np.mean(np.abs(estimate[ok] - truth[ok]))) if ok.any() else math.nan
+
+
+def r2(estimate: np.ndarray, truth: np.ndarray) -> float:
+    """Coefficient of determination: 1 - squared error / variance of the truth (1 = perfect)."""
+    ok = ~(np.isnan(estimate) | np.isnan(truth))
+    if ok.sum() < 2:
+        return math.nan
+    spread = float(np.sum((truth[ok] - truth[ok].mean()) ** 2))
+    if spread == 0:
+        return math.nan
+    return 1.0 - float(np.sum((estimate[ok] - truth[ok]) ** 2)) / spread
+
+
+def share_correct(
+    estimate: np.ndarray, truth: np.ndarray, relative: float, absolute: float
+) -> float:
+    """Share of hours whose value is within ``relative`` of the truth or ``absolute`` units."""
+    ok = ~(np.isnan(estimate) | np.isnan(truth))
+    if not ok.any():
+        return math.nan
+    allowed = np.maximum(relative * np.abs(truth[ok]), absolute)
+    return float(np.mean(np.abs(estimate[ok] - truth[ok]) <= allowed))
 
 
 @dataclass(frozen=True)

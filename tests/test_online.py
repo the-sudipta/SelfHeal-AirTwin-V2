@@ -5,8 +5,10 @@ import pytest
 
 from airtwin.experiments.online import (
     HOURS_PER_MONTH,
+    HOURS_PER_WEEK,
     recursive_least_squares,
     visible_drift,
+    weekly_example,
 )
 
 
@@ -45,3 +47,11 @@ def test_visible_drift_is_measured_against_the_month_before() -> None:
     raw[onset:] *= 1.3
     values = visible_drift(raw, expected, onset, months=2, min_level=10.0)
     assert values == pytest.approx([0.33, 0.33], abs=1e-9)
+
+
+def test_weekly_example_averages_each_week_around_the_onset() -> None:
+    onset = 3 * HOURS_PER_WEEK
+    values = np.repeat(np.arange(6, dtype=float), HOURS_PER_WEEK)
+    table = weekly_example({"x": values}, onset, weeks_before=2, weeks_after=3)
+    assert table.week.tolist() == [-2, -1, 0, 1, 2]
+    assert table.x.tolist() == [1.0, 2.0, 3.0, 4.0, 5.0]

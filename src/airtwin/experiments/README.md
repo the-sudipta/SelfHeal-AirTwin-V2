@@ -6,13 +6,13 @@ The reproducible experiments behind every number in the paper: inject known drif
 |---|---|
 | `drift_injection.py` | Step, linear and exponential multiplicative drifts with signed magnitudes; seeded planning of which sensors drift and when; injection into a copy of the data |
 | `baselines.py` | Linear calibration fitted once or refitted on a rolling window, and a scalar Kalman filter that tracks a sensor's gain against the twin's expected value |
-| `metrics.py` | RMSE and MAE with gaps, and detection scoring: detected drifts, delays, false alarms, precision, recall, F1, false alarms per 1,000 sensor-hours |
+| `metrics.py` | RMSE, MAE, R² and the share of correct hours (within a relative or absolute band) with gaps, and detection scoring: detected drifts, delays, false alarms, precision, recall, F1, false alarms per 1,000 sensor-hours |
 | `stats.py` | Mean with a t-based 95% confidence interval; paired Wilcoxon signed-rank test with rank-biserial effect size |
 | `ablation.py` | The seven variants (full, four with one part removed, and the two alternative detectors with CUSUM) and the sensitivity settings as configuration changes |
 | `design.py` | The design study on Beijing year 2 only: every candidate detector setting on the same seeded drifts, the selection rule (highest F1 with recall of at least 85 %), and the hold-versus-trend comparison of the what-if |
 | `runner.py` | UCI experiment against the reference analyzer; Beijing runs (main, ablation, sensitivity) in parallel with shared, once-trained models (`run_scenarios`, also used by the design study); what-if checks with both projection rules, replay capture around the first healed drift, throughput; summary tables |
 | `online.py` | Why the expected-value model is fixed: a +30 % step drift on every Beijing PM2.5 sensor, seen by the fixed LightGBM and by a real-time model (recursive least squares updated every hour); the drift each one can still see month by month |
-| `figures.py` | Nine figures, one finding each (`fig1_how_it_works` to `fig9_fixed_vs_realtime`): the finding in the title, the value on every bar or point, which direction is better, our method in the same blue everywhere (Okabe-Ito palette, PNG and SVG without timestamps) |
+| `figures.py` | Nine figures (`fig1_workflow` to `fig9_fixed_vs_realtime`) with no titles or notes inside the image, the value on every bar or point and our method in the same blue everywhere (Okabe-Ito palette, PNG and SVG without timestamps) |
 | `report.py` | The README results block and the replay JSON; re-exports `make_figures` for the command line |
 | `verify.py` | Value-by-value comparison of regenerated and reference tables, and `SHA256SUMS` lines |
 

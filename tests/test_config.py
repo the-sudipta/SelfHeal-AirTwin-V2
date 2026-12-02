@@ -103,6 +103,8 @@ experiments:
     drift_types: [step, linear]
     replay_days: 1
     replay_after_heal_days: 1
+    accuracy_relative: 0.25
+    accuracy_absolute: 5.0
   uci:
     pairs: {s1_co: co_ref}
     covariates: [temperature]

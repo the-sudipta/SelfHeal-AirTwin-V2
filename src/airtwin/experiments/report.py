@@ -84,6 +84,18 @@ def results_markdown(results: Path) -> str:
                     f"{_fmt(r.rmse_mean, 1)} [{_fmt(r.rmse_ci_low, 1)}, {_fmt(r.rmse_ci_high, 1)}]"
                 )
             lines.append(f"| {kind} | " + " | ".join(cells) + " |")
+    if "correct_mean" in methods:
+        lines += [
+            "",
+            "### Beijing PM2.5: hours with a correct published value, all sensors "
+            "(%, within 25 % of the true value or 5 µg/m³)",
+            "",
+            "| Drift | " + " | ".join(METHOD_LABELS[m] for m in order) + " |",
+            "|---|" + "---|" * len(order),
+        ]
+        for kind, part in methods[methods.sensors == "all"].groupby("kind", sort=True):
+            cells = [_fmt(100 * part[part.method == m].correct_mean.iloc[0], 1) for m in order]
+            lines.append(f"| {kind} | " + " | ".join(cells) + " |")
     lines += [
         "",
         "### Ablation (mean over runs)",

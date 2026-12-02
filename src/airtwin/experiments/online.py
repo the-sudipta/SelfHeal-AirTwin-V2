@@ -27,6 +27,8 @@ from airtwin.twin.expected_model import column_table
 
 HOURS_PER_MONTH = 30 * 24
 BASELINE_HOURS = 30 * 24
+HOURS_PER_WEEK = 7 * 24
+EXAMPLE_WEEKS_BEFORE = 8
 
 
 def recursive_least_squares(
@@ -70,8 +72,28 @@ def visible_drift(
     return values
 
 
-def run_online(cfg: Config) -> pd.DataFrame:
-    """Visible drift per month for the fixed and the online model, median over the sensors."""
+def weekly_example(
+    series: dict[str, np.ndarray], onset: int, weeks_before: int, weeks_after: int
+) -> pd.DataFrame:
+    """Weekly means of each series around the onset; week 0 is the first week of the drift."""
+    rows = []
+    for week in range(-weeks_before, weeks_after):
+        start = onset + week * HOURS_PER_WEEK
+        window = slice(max(0, start), max(0, start + HOURS_PER_WEEK))
+        row: dict[str, float] = {"week": week}
+        for name, values in series.items():
+            part = values[window]
+            row[name] = float(np.nanmean(part)) if np.isfinite(part).any() else math.nan
+        rows.append(row)
+    return pd.DataFrame(rows)
+
+
+def run_online(cfg: Config) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Visible drift per month for both models (median over the sensors), and one example.
+
+    The example is the first sensor: weekly means of its true value, its drifted reading and
+    both models' expected values, from 8 weeks before the drift to the last reported month.
+    """
     settings = cfg.experiments.online
     ctx = runner.build_beijing_context(cfg, [FULL])
     bank = ctx.banks[model_inputs(ctx.target)]
@@ -80,6 +102,7 @@ def run_online(cfg: Config) -> pd.DataFrame:
     factor = np.where(np.arange(length) >= onset, 1.0 + settings.magnitude, 1.0)
     per_sensor: dict[str, list[list[float]]] = {"fixed": [], "online": []}
     errors: dict[str, list[float]] = {"fixed": [], "online": []}
+    example = pd.DataFrame()
     for key, model in bank.models.items():
         name = str(key)
         clean = table[name]
@@ -97,6 +120,11 @@ def run_online(cfg: Config) -> pd.DataFrame:
                 visible_drift(drifted, expected, onset, settings.months, settings.min_level)
             )
             errors[kind].append(float(np.nanmean(np.abs(clean[healthy] - expected[healthy]))))
+        if example.empty:
+            weeks_after = settings.months * HOURS_PER_MONTH // HOURS_PER_WEEK
+            series = {"truth": clean, "sensor": drifted, **predictions}
+            example = weekly_example(series, onset, EXAMPLE_WEEKS_BEFORE, weeks_after)
+            example.insert(0, "sensor_name", name)
     rows = []
     for kind, values in per_sensor.items():
         matrix = np.array(values, dtype="float64")
@@ -111,4 +139,4 @@ def run_online(cfg: Config) -> pd.DataFrame:
                     "healthy_mae": float(np.nanmedian(errors[kind])),
                 }
             )
-    return pd.DataFrame(rows)
+    return pd.DataFrame(rows), example

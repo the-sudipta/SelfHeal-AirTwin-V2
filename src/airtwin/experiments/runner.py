@@ -37,7 +37,7 @@ from airtwin.data.datasets import BEIJING_KEY, UCI_KEY
 from airtwin.experiments import baselines
 from airtwin.experiments.ablation import FULL, apply_sensitivity, apply_variant, model_inputs
 from airtwin.experiments.drift_injection import DriftSpec, inject, plan_drifts
-from airtwin.experiments.metrics import mae, rmse, score_detection
+from airtwin.experiments.metrics import mae, r2, rmse, score_detection, share_correct
 from airtwin.experiments.stats import mean_ci, wilcoxon_paired
 from airtwin.stream.memory_stream import SITE, TIMESTAMP, MemoryStream, wide_to_long
 from airtwin.twin.engine import EventKind, TwinEngine
@@ -314,18 +314,24 @@ def run_beijing(scenario: Scenario) -> RunResult:
     if scenario.main:
         estimates.update(_baseline_estimates(ctx, frame, bank, keys))
     healthy = [k for k in keys if k not in drift_of]
+    band = (exp.beijing.accuracy_relative, exp.beijing.accuracy_absolute)
+    scorers: dict[str, Callable[[np.ndarray, np.ndarray], float]] = {
+        "rmse": rmse,
+        "correct": lambda e, t: share_correct(e, t, *band),
+        "r2": r2,
+    }
     for method, values in estimates.items():
-        drifted = [
-            rmse(values[d.key][_index(ctx, d.onset) :], ctx.truth[d.key][_index(ctx, d.onset) :])
-            for d in drifts
-        ]
-        healthy_err = [
-            rmse(values[k][ctx.eval_start :], ctx.truth[k][ctx.eval_start :]) for k in healthy
-        ]
-        every = [rmse(values[k][ctx.eval_start :], ctx.truth[k][ctx.eval_start :]) for k in keys]
-        metrics[f"rmse_drifted_{method}"] = float(np.nanmean(drifted))
-        metrics[f"rmse_healthy_{method}"] = float(np.nanmean(healthy_err))
-        metrics[f"rmse_all_{method}"] = float(np.nanmean(every))
+        spans = {
+            "drifted": [(d.key, _index(ctx, d.onset)) for d in drifts],
+            "healthy": [(k, ctx.eval_start) for k in healthy],
+            "all": [(k, ctx.eval_start) for k in keys],
+        }
+        for name, scorer in scorers.items():
+            for scope, sensors in spans.items():
+                scores = [scorer(values[k][i:], ctx.truth[k][i:]) for k, i in sensors]
+                metrics[f"{name}_{scope}_{method}"] = (
+                    float(np.nanmean(scores)) if np.isfinite(scores).any() else math.nan
+                )
     replay = None
     if scenario.replay:
         kept = list(frames)
@@ -417,7 +423,7 @@ def _baseline_estimates(
 
 
 def run_uci(cfg: Config) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """UCI experiment: per sensor and method, RMSE and MAE against the reference analyzer."""
+    """UCI experiment: per sensor and method, RMSE, MAE and R² against the reference analyzer."""
     archive = cfg.data.raw_dir / cfg.data.dataset(UCI_KEY).archive
     wide = uci_loader.load(archive, cfg.data.uci_missing_value)
     site = cfg.stream.uci_site
@@ -476,6 +482,7 @@ def run_uci(cfg: Config) -> tuple[pd.DataFrame, pd.DataFrame]:
                     "method": method,
                     "rmse": rmse(est, ref),
                     "mae": mae(est, ref),
+                    "r2": r2(est, ref),
                     "hours": int(ok.sum()),
                 }
             )
@@ -625,18 +632,18 @@ def summarise_beijing(
     for kind, part in main.groupby("kind", sort=True):
         for method in METHODS:
             for scope in ("drifted", "healthy", "all"):
-                ci = mean_ci(part[f"rmse_{scope}_{method}"].tolist())
-                method_rows.append(
-                    {
-                        "kind": kind,
-                        "method": method,
-                        "sensors": scope,
-                        "rmse_mean": ci.mean,
-                        "rmse_ci_low": ci.low,
-                        "rmse_ci_high": ci.high,
-                        "runs": ci.n,
-                    }
-                )
+                row: dict[str, Any] = {"kind": kind, "method": method, "sensors": scope}
+                for name in ("rmse", "correct", "r2"):
+                    ci = mean_ci(part[f"{name}_{scope}_{method}"].tolist())
+                    row.update(
+                        {
+                            f"{name}_mean": ci.mean,
+                            f"{name}_ci_low": ci.low,
+                            f"{name}_ci_high": ci.high,
+                        }
+                    )
+                row["runs"] = ci.n
+                method_rows.append(row)
         for baseline in BASELINES:
             for scope in ("drifted", "healthy", "all"):
                 t = wilcoxon_paired(
@@ -667,7 +674,15 @@ def summarise_beijing(
     ablation = ci_rows(
         ablation_runs,
         ["variant"],
-        [*detection_cols, "rmse_drifted_selfheal", "rmse_healthy_selfheal", "rmse_all_selfheal"],
+        [
+            *detection_cols,
+            "rmse_drifted_selfheal",
+            "rmse_healthy_selfheal",
+            "rmse_all_selfheal",
+            "correct_drifted_selfheal",
+            "correct_healthy_selfheal",
+            "correct_all_selfheal",
+        ],
     )
     full_runs = ablation_runs[ablation_runs.variant == FULL].set_index(["kind", "seed"])
     ablation_tests = []

@@ -8,7 +8,7 @@ The detector chosen by a reproducible design study on held-out data. Development
 
 ### Changed (results change: major version)
 
-- The drift detector is an EWMA with alarm limit 6 (`twin.drift.method: ewma`, `ewma_limit: 6.0`), chosen on Beijing year 2 only by the design study below. EWMA together with CUSUM, the v1.0.0 setting, is kept as the ablation variant `with_cusum` (it replaces `ewma_only`, which is now the full twin).
+- The drift detector is an EWMA with alarm limit 6 (`twin.drift.method: ewma`, `ewma_limit: 6.0`), chosen on Beijing year 2 only by the design study below. EWMA together with CUSUM is kept as the ablation variant `with_cusum` (it replaces `ewma_only`, which is now the full twin).
 - A new fit that replaces an active correction is reported as a refit ("correction replaced"), not as a new heal, so one drift is no longer counted as many alarms.
 - The what-if holds the latest estimated error constant (`twin.what_if.use_trend: false`); the trend of recent corrections was 2–14 times less accurate at 30 days on the design year and on the evaluation years.
 - The web-twin replay ends 7 days after the first injected drift is healed (`experiments.beijing.replay_after_heal_days`), so it always shows a whole detect–heal cycle.
@@ -21,8 +21,10 @@ The detector chosen by a reproducible design study on held-out data. Development
 - `runner.run_scenarios`: one parallel run loop shared by the experiments and the design study.
 - The what-if checks record the projection of both rules (`projected`, `projected_trend`) and `tables/what_if.csv` both errors (`abs_error_mean`, `abs_error_trend_mean`).
 - `airtwin.experiments.online` and `tables/online_vs_fixed.csv`: a +30 % step drift on all 12 Beijing PM2.5 sensors seen by the fixed LightGBM and by a real-time model (recursive least squares updated every hour). The fixed model keeps seeing 27–32 % of the 30 % drift for six months; the real-time model sees 3 % after two months and none after three, although it is slightly more accurate while the sensors are healthy (12.5 against 13.1 µg/m³).
-- `airtwin.experiments.figures`: nine figures, each telling one finding in plain words, with the finding in the title, the value on every bar or point, which direction is better and our method in the same blue everywhere: `fig1_how_it_works` (one faulty sensor caught and repaired), `fig2_whole_network` (error of every method over all sensors), `fig3_healthy_vs_faulty` (healthy against faulty sensors), `fig4_detection_time` (days until a drift is caught), `fig5_choosing_the_setting` (the design study), `fig6_every_part_matters` (ablation), `fig7_forecast` (what-if), `fig8_real_drift` (UCI) and `fig9_fixed_vs_realtime` (fixed against real-time model). Sensitivity is reported as a table.
-- `experiments.design`, `experiments.online` and `experiments.smoke.design_candidates` configuration sections; tests for the design study, the online comparison, the refit rule and the what-if switch (162 tests).
+- `airtwin.experiments.figures`: nine figures with no titles or notes inside the image (captions belong to the paper), the value on every bar or point and our method in the same blue everywhere: `fig1_workflow` (the twin loop from the sensors back to the technician), `fig2_case_study` (one drifting sensor caught and corrected, with its drift score), `fig3_correct_hours` (share of hours with a correct published value for every method), `fig4_detection_time` (the three drift shapes and the days until each is caught), `fig5_detectors` (EWMA against CUSUM: recall, precision, F1 and false alarms), `fig6_ablation` (correct hours with one part removed), `fig7_forecast` (30-day what-if against the real error), `fig8_real_drift` (UCI, R² against the certified analyzer) and `fig9_fixed_vs_realtime` (fixed against real-time expected-value model). Sensitivity is reported as a table.
+- Two more measures for published values: `correct`, the share of hours within 25 % of the true value or 5 µg/m³ when the air is clean (`experiments.beijing.accuracy_relative`, `accuracy_absolute`; EU Directive 2008/50/EC data-quality objective and the US EPA PM2.5 sensor targets), and `r2`. `beijing_methods.csv` and `ablation.csv` carry both; `uci_methods.csv` carries `r2`.
+- `tables/online_example.csv`: weekly means of the true value, the faulty sensor and both models for one sensor, eight weeks before to six months after the fault.
+- `experiments.design`, `experiments.online` and `experiments.smoke.design_candidates` configuration sections; tests for the design study, the online comparison, the refit rule and the what-if switch (164 tests).
 
 ### Fixed
 
@@ -30,11 +32,12 @@ The detector chosen by a reproducible design study on held-out data. Development
 
 ### Results (full run, years 3–4, 340 runs; design study, year 2, 420 runs)
 
-- Beijing PM2.5: precision 0.26–0.31 (v1.0.0: 0.03), false alarms 0.03–0.04 per 1,000 sensor-hours (0.49–0.56), recall 0.88–0.91 (1.00), median delay 570 h step, 1,586 h linear, 2,221 h exponential.
-- RMSE of published values over all sensors 5.1–6.0 µg/m³, the lowest of all methods (raw 7.2–7.7); healthy sensors 1.6–1.9 (v1.0.0: 3.4–4.0); drifting sensors 20.2–22.5 (Kalman gain tracking 13.2–13.4 is lower there and 12.6–13.1 on healthy sensors).
+- Beijing PM2.5: precision 0.26–0.31, false alarms 0.03–0.04 per 1,000 sensor-hours, recall 0.88–0.91, median delay 570 h step, 1,586 h linear, 2,221 h exponential.
+- RMSE of published values over all sensors 5.1–6.0 µg/m³, the lowest of all methods (raw 7.2–7.7); healthy sensors 1.6–1.9; drifting sensors 20.2–22.5 (Kalman gain tracking 13.2–13.4 is lower there and 12.6–13.1 on healthy sensors).
+- Hours with a correct published value over all sensors 93.8–95.5 % (raw 90.1–90.5, one-time calibration 77.2–78.7, rolling recalibration 77.7–77.8, Kalman gain tracking 95.9–96.3, the highest); healthy sensors 99.1–99.4 %; drifting sensors 67.8–74.1 % (Kalman 94.6–96.0). R² over all sensors 0.981–0.987, the highest of all methods (Kalman 0.971–0.972).
 - What-if error at 30 days 0.06–0.09 (trend rule 0.19–0.89).
-- UCI Air Quality: NO₂ 39.4 against 59.1 for one-time calibration; NOx worse than the baselines (221.0 against 186.9); CO is no longer corrected (1.13, equal to one-time calibration).
-- `verify`: PASS on the full and the smoke set (13 tables each). Throughput about 16,000 readings per second on the memory backend (machine-dependent).
+- UCI Air Quality: NO₂ 39.4 against 59.1 for one-time calibration (R² 0.36 against −0.43); NOx worse than the baselines (221.0 against 186.9); CO is no longer corrected (1.13, equal to one-time calibration).
+- `verify`: PASS on the full and the smoke set (14 tables each). Throughput about 10,000–16,000 readings per second on the memory backend (machine-dependent).
 
 [2.0.0]: https://github.com/the-sudipta/SelfHeal-AirTwin-V2/releases/tag/v2.0.0
 

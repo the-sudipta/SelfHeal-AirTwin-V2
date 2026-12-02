@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 
 from airtwin.experiments.drift_injection import DriftSpec
-from airtwin.experiments.metrics import mae, rmse, score_detection
+from airtwin.experiments.metrics import mae, r2, rmse, score_detection, share_correct
 from airtwin.twin.state import SensorKey
 
 T0 = datetime(2015, 3, 1)
@@ -51,3 +51,19 @@ def test_no_alarms_and_no_drifts() -> None:
     assert math.isnan(score.median_delay_hours)
     empty = score_detection([], [], WINDOW, sensors=2)
     assert math.isnan(empty.recall)
+
+
+def test_r2_is_one_when_perfect_and_ignores_missing() -> None:
+    truth = np.array([1.0, 2.0, 3.0, np.nan])
+    assert r2(truth.copy(), truth) == pytest.approx(1.0)
+    assert r2(np.full(4, 2.0), truth) == pytest.approx(0.0)  # always the mean
+    assert math.isnan(r2(np.array([1.0, 2.0]), np.array([3.0, 3.0])))  # no spread
+    assert math.isnan(r2(np.array([np.nan]), np.array([1.0])))
+
+
+def test_share_correct_uses_the_larger_band() -> None:
+    truth = np.array([100.0, 100.0, 10.0, 10.0, np.nan])
+    estimate = np.array([120.0, 130.0, 14.0, 16.0, 1.0])
+    # 100: band 25 -> 120 correct, 130 not; 10: band 5 -> 14 correct, 16 not
+    assert share_correct(estimate, truth, 0.25, 5.0) == pytest.approx(0.5)
+    assert math.isnan(share_correct(np.array([np.nan]), np.array([1.0]), 0.25, 5.0))

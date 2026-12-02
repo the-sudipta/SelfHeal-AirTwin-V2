@@ -78,6 +78,7 @@ def _tables(base: Path) -> None:
                 "method": methods,
                 "rmse": [1.0, 0.9, 0.7, 0.8, 0.6],
                 "mae": [1.0] * 5,
+                "r2": [-0.2, 0.4, 0.5, 0.6, 0.7],
                 "hours": [10] * 5,
             }
         ),
@@ -106,6 +107,8 @@ def _tables(base: Path) -> None:
                     "rmse_mean": 5.0,
                     "rmse_ci_low": 4.0,
                     "rmse_ci_high": 6.0,
+                    "correct_mean": 0.9,
+                    "r2_mean": 0.8,
                     "runs": 2,
                 }
             )
@@ -123,23 +126,61 @@ def _tables(base: Path) -> None:
             }
         ),
     )
-    ab = {"variant": ["full", "no_weather"]}
+    ab = {"variant": ["full", "cusum_only", "with_cusum", "no_weather"]}
     for metric in (
+        "recall",
+        "precision",
         "f1",
         "false_alarms_per_1000h",
         "rmse_drifted_selfheal",
         "rmse_healthy_selfheal",
         "rmse_all_selfheal",
+        "correct_drifted_selfheal",
+        "correct_all_selfheal",
         "median_delay_h",
     ):
         ab.update(
             {
-                f"{metric}_mean": [1.0, 2.0],
-                f"{metric}_ci_low": [0.5, 1.5],
-                f"{metric}_ci_high": [1.5, 2.5],
+                f"{metric}_mean": [0.9, 0.8, 0.7, 0.6],
+                f"{metric}_ci_low": [0.5] * 4,
+                f"{metric}_ci_high": [1.0] * 4,
             }
         )
     _write(t / "ablation.csv", pd.DataFrame(ab))
+    _write(
+        t / "what_if_checks.csv",
+        pd.DataFrame(
+            {
+                "horizon_days": [7, 30, 30],
+                "projected": [0.2, 0.25, -0.1],
+                "projected_trend": [0.2, 0.6, -0.5],
+                "actual": [0.21, 0.3, -0.12],
+            }
+        ),
+    )
+    _write(
+        t / "online_vs_fixed.csv",
+        pd.DataFrame(
+            {
+                "model": ["fixed", "fixed", "online", "online"],
+                "month": [1, 2, 1, 2],
+                "visible_drift": [0.3, 0.29, 0.15, 0.02],
+                "true_drift": [0.3] * 4,
+            }
+        ),
+    )
+    _write(
+        t / "online_example.csv",
+        pd.DataFrame(
+            {
+                "week": [-1, 0, 1],
+                "truth": [50.0, 52.0, 48.0],
+                "sensor": [50.0, 67.6, 62.4],
+                "fixed": [51.0, 53.0, 47.0],
+                "online": [51.0, 60.0, 61.0],
+            }
+        ),
+    )
     _write(
         t / "sensitivity.csv",
         pd.DataFrame(
@@ -214,14 +255,15 @@ def test_figures_markdown_readme_and_replay(tmp_path: Path) -> None:
     stems = {p.stem for p in written}
     assert len(written) == 2 * len(stems)
     assert stems == {
-        "fig1_how_it_works",
-        "fig2_whole_network",
-        "fig3_healthy_vs_faulty",
+        "fig1_workflow",
+        "fig2_case_study",
+        "fig3_correct_hours",
         "fig4_detection_time",
-        "fig5_choosing_the_setting",
-        "fig6_every_part_matters",
+        "fig5_detectors",
+        "fig6_ablation",
         "fig7_forecast",
         "fig8_real_drift",
+        "fig9_fixed_vs_realtime",
     }
     block = report.results_markdown(tmp_path)
     assert "| s1_co | 1.00 | 0.90 | 0.70 | 0.80 | 0.60 |" in block
