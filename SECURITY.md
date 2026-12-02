@@ -6,7 +6,7 @@ Only the latest release receives fixes. Reviewers should always use the latest r
 
 ## Reporting a vulnerability
 
-Please **do not open a public issue**. Report privately through GitHub's [private vulnerability reporting](https://github.com/the-sudipta/SelfHeal-AirTwin/security/advisories/new) or by email to **sudiptakumar400@gmail.com**.
+Please **do not open a public issue**. Report privately through GitHub's [private vulnerability reporting](https://github.com/the-sudipta/SelfHeal-AirTwin-V2/security/advisories/new) or by email to **sudiptakumar400@gmail.com**.
 
 Include the affected version or commit, steps to reproduce, and the impact you expect. You will receive an acknowledgement within 7 days and a plan for a fix or mitigation within 30 days.
 

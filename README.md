@@ -2,10 +2,10 @@
 
 **A self-healing digital twin that detects drift in low-cost urban air-quality sensors, corrects it while data streams in, and tells the city which sensor to recalibrate first.**
 
-[![CI](https://github.com/the-sudipta/SelfHeal-AirTwin/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/the-sudipta/SelfHeal-AirTwin/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/the-sudipta/SelfHeal-AirTwin?sort=semver)](https://github.com/the-sudipta/SelfHeal-AirTwin/releases/latest)
-[![Image](https://img.shields.io/badge/image-ghcr.io-2496ED?logo=docker&logoColor=white)](https://github.com/the-sudipta/SelfHeal-AirTwin/pkgs/container/selfheal-airtwin)
-[![Live twin](https://img.shields.io/badge/live%20twin-GitHub%20Pages-2DD4BF)](https://the-sudipta.github.io/SelfHeal-AirTwin/)
+[![CI](https://github.com/the-sudipta/SelfHeal-AirTwin-V2/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/the-sudipta/SelfHeal-AirTwin-V2/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/the-sudipta/SelfHeal-AirTwin-V2?sort=semver)](https://github.com/the-sudipta/SelfHeal-AirTwin-V2/releases/latest)
+[![Image](https://img.shields.io/badge/image-ghcr.io-2496ED?logo=docker&logoColor=white)](https://github.com/the-sudipta/SelfHeal-AirTwin-V2/pkgs/container/selfheal-airtwin-v2)
+[![Live twin](https://img.shields.io/badge/live%20twin-GitHub%20Pages-2DD4BF)](https://the-sudipta.github.io/SelfHeal-AirTwin-V2/)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.23839854.svg)](https://doi.org/10.5281/zenodo.23839854)
 [![SWH](https://archive.softwareheritage.org/badge/swh:1:rel:4ead9712705fffd173382128dbf882bee63d1a7a/)](https://archive.softwareheritage.org/swh:1:rel:4ead9712705fffd173382128dbf882bee63d1a7a;origin=https://github.com/the-sudipta/SelfHeal-AirTwin;visit=swh:1:snp:300485763cdda8acc9fc520b1a2d8ebb2dbe047a)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
@@ -15,7 +15,7 @@
   <img src="assets/twin-loop-dark.svg" alt="The closed loop: low-cost sensors stream through Kafka and Spark into the digital twin, which detects and heals drift and sends corrections and a maintenance list back to the city." width="100%">
 </picture>
 
-> **Status:** `v1.0.0`, the complete research software: live twin on the memory and Kafka + Spark backends, interactive web twin, every experiment of the paper reproduced identically four times (three full runs on a laptop and one by the release workflow on GitHub's runner) and verified against the committed reference tables. See [CHANGELOG.md](CHANGELOG.md).
+> **Status:** `v2.0.0`: the detector settings are now chosen by a reproducible design study on held-out data (Beijing year 2), which cut false corrections by about 93 %; every experiment of the paper, the design study included, is reproduced by one command and verified against the committed reference tables. The previous release, v1.0.0, is archived in the [original repository](https://github.com/the-sudipta/SelfHeal-AirTwin). See [CHANGELOG.md](CHANGELOG.md).
 
 ## The problem
 
@@ -23,7 +23,7 @@ Cities fill the gaps between a few expensive reference stations with many low-co
 
 ## What is new
 
-- **A drift-aware twin per sensor:** a virtual entity predicts the value each sensor *should* read from neighbouring sensors, weather and the reference analyzer, and turns the residual into a smoothed drift score (EWMA and CUSUM).
+- **A drift-aware twin per sensor:** a virtual entity predicts the value each sensor *should* read from neighbouring sensors, weather and the reference analyzer, and turns the residual into a smoothed drift score (EWMA).
 - **Self-healing in the stream:** once drift is confirmed, the twin estimates an offset and gain correction online and publishes corrected values.
 - **Feedback to the physical network:** a ranked maintenance list says which sensor to recalibrate first and why, and a what-if module shows how error grows if a sensor is left uncorrected. This closed loop is what makes the system a digital twin rather than a digital shadow.
 
@@ -35,7 +35,7 @@ Air-quality alerts, traffic restrictions and health advice are only as good as t
 
 ![The web twin replaying a recorded experiment run: an injected drift is detected, healed and ranked for maintenance](assets/demo.gif)
 
-The interactive twin of Beijing's 12 monitoring sites, replaying a recorded experiment run: **[open it on the project site](https://the-sudipta.github.io/SelfHeal-AirTwin/twin/)**. Every value is real pipeline output. Run it yourself (below) to stream the live twin, inject drift and mark sensors recalibrated.
+The interactive twin of Beijing's 12 monitoring sites, replaying a recorded experiment run: **[open it on the project site](https://the-sudipta.github.io/SelfHeal-AirTwin-V2/twin/)**. Every value is real pipeline output. Run it yourself (below) to stream the live twin, inject drift and mark sensors recalibrated.
 
 ## Quick start
 
@@ -49,7 +49,7 @@ docker compose run --rm twin reproduce   # reruns every experiment, rewrites res
 
 Open `http://localhost:8080` once the log shows the server is up. The twin first replays the calibration year and the drift baseline at full speed (about 15–30 seconds), then streams one hour of Beijing data per second: an interactive 3D city with the twin's expected, raw and corrected values for the 12 PM2.5 sites, its events, the maintenance list and the what-if. Press **Inject drift** to make the selected sensor read 40 % too high and watch the twin detect it, correct it and rank it for a field visit; **Mark recalibrated** closes the loop. The API is documented at `http://localhost:8080/api/docs`. `reproduce` takes about 40–60 minutes on a laptop and ends with `PASS` when every regenerated table matches the committed reference. Generated outputs land in `./results` on your own disk.
 
-Release images are on GitHub Container Registry; pull them by the digest in each release's `IMAGE_DIGEST.txt` (`ghcr.io/the-sudipta/selfheal-airtwin@sha256:…`), not by tag.
+Release images are on GitHub Container Registry; pull them by the digest in each release's `IMAGE_DIGEST.txt` (`ghcr.io/the-sudipta/selfheal-airtwin-v2@sha256:…`), not by tag.
 
 <details>
 <summary>Without Docker (Windows PowerShell)</summary>
@@ -79,7 +79,7 @@ flowchart LR
     end
     subgraph Twin["Digital twin · engine.py"]
         E["Expected value<br/>LightGBM per sensor"]
-        D["Drift detector<br/>EWMA + CUSUM"]
+        D["Drift detector<br/>EWMA"]
         H["Self-healer<br/>gain + offset"]
         F["Feedback<br/>maintenance · what-if"]
     end
@@ -103,7 +103,7 @@ Each hour, every sensor's reading passes the same cycle: the virtual entity pred
 
 | Big-data V | In SelfHeal-AirTwin |
 |---|---|
-| **Volume** | 420,768 hourly rows from 12 Beijing sites over four years, plus a year of UCI Air Quality; 370 seeded experiment runs |
+| **Volume** | 420,768 hourly rows from 12 Beijing sites over four years, plus a year of UCI Air Quality; 760 seeded experiment runs (340 on the evaluation years, 420 in the design study) |
 | **Velocity** | Every reading streamed hour by hour through Apache Kafka and Spark Structured Streaming (or an in-memory replay) into the twin |
 | **Variety** | Neighbouring sites' readings, weather, low-cost sensor responses and a certified reference analyzer from two datasets, combined in each sensor's expected value |
 | **Veracity** | The main goal: detect drifting sensors and correct their data while it streams |
@@ -116,54 +116,54 @@ Each hour, every sensor's reading passes the same cycle: the virtual entity pred
 
 | Sensor | Raw | One-time calibration | Rolling recalibration | Kalman gain tracking | SelfHeal-AirTwin |
 |---|---|---|---|---|---|
-| s1_co | 0.86 | 1.13 | 0.70 | 0.73 | 0.72 |
+| s1_co | 0.86 | 1.13 | 0.70 | 0.73 | 1.13 |
 | s2_nmhc | 1.45 | 1.46 | 1.61 | 1.65 | 1.46 |
-| s3_nox | 194.09 | 186.92 | 162.21 | 214.60 | 221.57 |
-| s4_no2 | 62.95 | 59.11 | 32.80 | 38.75 | 39.35 |
+| s3_nox | 194.09 | 186.92 | 162.21 | 214.60 | 220.96 |
+| s4_no2 | 62.95 | 59.11 | 32.80 | 38.75 | 39.41 |
 
 ### Beijing PM2.5 (injected drift, years 3-4): detection, mean over runs
 
 | Drift | Runs | Recall | Precision | False alarms / 1,000 h | Median delay (h) |
 |---|---|---|---|---|---|
-| exponential | 30 | 1.00 | 0.03 | 0.56 | 1268 |
-| linear | 30 | 1.00 | 0.03 | 0.49 | 742 |
-| step | 30 | 1.00 | 0.03 | 0.52 | 150 |
+| exponential | 30 | 0.88 | 0.26 | 0.04 | 2221 |
+| linear | 30 | 0.90 | 0.31 | 0.03 | 1586 |
+| step | 30 | 0.91 | 0.30 | 0.03 | 570 |
 
 ### Beijing PM2.5: RMSE of published values, drifting sensors (µg/m³, mean [95% CI])
 
 | Drift | Raw | One-time calibration | Rolling recalibration | Kalman gain tracking | SelfHeal-AirTwin |
 |---|---|---|---|---|---|
-| exponential | 35.8 [34.0, 37.6] | 33.5 [31.3, 35.8] | 18.4 [17.1, 19.6] | 13.2 [12.1, 14.3] | 19.1 [17.4, 20.9] |
-| linear | 39.5 [37.3, 41.7] | 37.9 [35.6, 40.1] | 17.8 [16.6, 19.1] | 13.4 [12.0, 14.8] | 17.1 [15.3, 18.9] |
-| step | 39.9 [37.6, 42.1] | 38.2 [35.6, 40.8] | 18.0 [16.8, 19.2] | 13.4 [12.2, 14.5] | 17.6 [15.8, 19.4] |
+| exponential | 35.8 [34.0, 37.6] | 33.5 [31.3, 35.8] | 18.4 [17.1, 19.6] | 13.2 [12.1, 14.3] | 22.5 [20.7, 24.3] |
+| linear | 39.5 [37.3, 41.7] | 37.9 [35.6, 40.1] | 17.8 [16.6, 19.1] | 13.4 [12.0, 14.8] | 20.2 [18.6, 21.7] |
+| step | 39.9 [37.6, 42.1] | 38.2 [35.6, 40.8] | 18.0 [16.8, 19.2] | 13.4 [12.2, 14.5] | 21.0 [19.1, 22.8] |
 
 ### Beijing PM2.5: RMSE of published values, healthy sensors (µg/m³, mean [95% CI])
 
 | Drift | Raw | One-time calibration | Rolling recalibration | Kalman gain tracking | SelfHeal-AirTwin |
 |---|---|---|---|---|---|
-| exponential | 0.0 [0.0, 0.0] | 6.4 [6.2, 6.6] | 17.0 [16.3, 17.7] | 12.6 [12.0, 13.2] | 4.0 [3.5, 4.5] |
-| linear | 0.0 [0.0, 0.0] | 6.6 [6.5, 6.8] | 17.6 [17.0, 18.2] | 12.9 [12.3, 13.4] | 3.4 [3.1, 3.7] |
-| step | 0.0 [0.0, 0.0] | 6.6 [6.5, 6.8] | 17.6 [16.7, 18.5] | 13.0 [12.3, 13.8] | 3.6 [3.2, 3.9] |
+| exponential | 0.0 [0.0, 0.0] | 6.4 [6.2, 6.6] | 17.0 [16.3, 17.7] | 12.6 [12.0, 13.2] | 1.9 [1.6, 2.2] |
+| linear | 0.0 [0.0, 0.0] | 6.6 [6.5, 6.8] | 17.6 [17.0, 18.2] | 12.9 [12.3, 13.4] | 1.6 [1.3, 1.8] |
+| step | 0.0 [0.0, 0.0] | 6.6 [6.5, 6.8] | 17.6 [16.7, 18.5] | 13.0 [12.3, 13.8] | 1.6 [1.3, 1.8] |
 
 ### Beijing PM2.5: RMSE of published values, all sensors (µg/m³, mean [95% CI])
 
 | Drift | Raw | One-time calibration | Rolling recalibration | Kalman gain tracking | SelfHeal-AirTwin |
 |---|---|---|---|---|---|
-| exponential | 7.2 [6.8, 7.7] | 11.6 [11.2, 12.1] | 17.1 [16.6, 17.5] | 12.5 [12.1, 12.9] | 6.9 [6.3, 7.5] |
-| linear | 7.7 [7.2, 8.2] | 12.5 [11.9, 13.0] | 17.4 [16.9, 17.8] | 12.7 [12.3, 13.2] | 5.9 [5.5, 6.4] |
-| step | 7.7 [7.2, 8.3] | 12.5 [11.9, 13.0] | 17.4 [16.8, 17.9] | 12.7 [12.2, 13.3] | 6.2 [5.7, 6.6] |
+| exponential | 7.2 [6.8, 7.7] | 11.6 [11.2, 12.1] | 17.1 [16.6, 17.5] | 12.5 [12.1, 12.9] | 6.0 [5.5, 6.6] |
+| linear | 7.7 [7.2, 8.2] | 12.5 [11.9, 13.0] | 17.4 [16.9, 17.8] | 12.7 [12.3, 13.2] | 5.1 [4.7, 5.5] |
+| step | 7.7 [7.2, 8.3] | 12.5 [11.9, 13.0] | 17.4 [16.8, 17.9] | 12.7 [12.2, 13.3] | 5.3 [4.7, 5.8] |
 
 ### Ablation (mean over runs)
 
 | Variant | F1 | False alarms / 1,000 h | RMSE drifted | RMSE healthy | RMSE all |
 |---|---|---|---|---|---|
-| cusum_only | 0.06 | 0.49 | 17.8 | 3.6 | 6.3 |
-| ewma_only | 0.59 | 0.02 | 22.2 | 0.9 | 5.1 |
-| full | 0.06 | 0.49 | 17.8 | 3.6 | 6.3 |
-| no_neighbours | 0.01 | 2.65 | 61.9 | 55.3 | 56.5 |
-| no_self_healing | 0.06 | 0.47 | 37.6 | 0.0 | 7.4 |
-| no_trust_substitution | 0.02 | 1.72 | 17.5 | 8.5 | 10.0 |
-| no_weather | 0.06 | 0.52 | 17.1 | 3.2 | 5.9 |
+| cusum_only | 0.12 | 0.22 | 17.8 | 3.6 | 6.3 |
+| full | 0.47 | 0.03 | 20.4 | 1.6 | 5.2 |
+| no_neighbours | 0.39 | 0.00 | 38.9 | 0.0 | 7.7 |
+| no_self_healing | 0.40 | 0.04 | 37.6 | 0.0 | 7.4 |
+| no_trust_substitution | 0.19 | 0.13 | 21.2 | 4.7 | 7.8 |
+| no_weather | 0.52 | 0.03 | 19.6 | 1.4 | 4.9 |
+| with_cusum | 0.12 | 0.22 | 17.8 | 3.6 | 6.3 |
 
 All numbers are produced by `airtwin reproduce`; statistics, figures and the full tables are listed in [results/README.md](results/README.md).
 <!-- results:end -->
@@ -201,10 +201,11 @@ All numbers are produced by `airtwin reproduce`; statistics, figures and the ful
 | v0.8.0 | Experiments, baselines, statistics, verification |
 | v0.9.0 | API and interactive web twin |
 | v0.10.0 | Visuals, project site, release automation |
-| v1.0.0 | Full reproduction run, final results, archived release |
+| v1.0.0 | Full reproduction run, final results, archived release ([original repository](https://github.com/the-sudipta/SelfHeal-AirTwin)) |
+| v2.0.0 | Design study on held-out data, EWMA detector, refits counted as updates, what-if that holds the current error, case-study and design figures |
 
 ## How to cite
 
-If you use this software, please cite it with its DOI, [10.5281/zenodo.23839854](https://doi.org/10.5281/zenodo.23839854), or using [CITATION.cff](CITATION.cff) (GitHub's "Cite this repository" button gives APA and BibTeX). Released under the [MIT License](LICENSE).
+If you use this software, please cite it using [CITATION.cff](CITATION.cff) (GitHub's "Cite this repository" button gives APA and BibTeX). The previous release, v1.0.0, is archived on Zenodo with the DOI [10.5281/zenodo.23839854](https://doi.org/10.5281/zenodo.23839854). Released under the [MIT License](LICENSE).
 
 **Acknowledgements.** The data come from the UCI Machine Learning Repository: Chen, S. (2017), *Beijing Multi-Site Air Quality*, [doi:10.24432/C5RK5G](https://doi.org/10.24432/C5RK5G), with Zhang et al. (2017), *Proc. R. Soc. A* 473: 20170457; and Vito, S. (2008), *Air Quality*, [doi:10.24432/C59K5F](https://doi.org/10.24432/C59K5F), with De Vito et al. (2008), *Sensors and Actuators B* 129(2): 750–757.
