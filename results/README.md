@@ -13,10 +13,12 @@ Outputs of `airtwin reproduce`. Everything here is generated; only this file, `S
 | `tables/ablation.csv` | `airtwin reproduce` | Ablation: each variant with one part removed, mean and 95% CI |
 | `stats/ablation_wilcoxon.csv` | `airtwin reproduce` | Ablation: paired tests, full twin against each variant (RMSE and F1) |
 | `tables/sensitivity.csv` | `airtwin reproduce` | Sensitivity: alarm-threshold scale and EWMA smoothing factor sweeps |
-| `tables/what_if.csv` | `airtwin reproduce` | What-if: projected against actual relative error 7, 14 and 30 days after the check |
+| `tables/what_if.csv` | `airtwin reproduce` | What-if: projected against actual relative error 7, 14 and 30 days after the check, for the configured rule (hold the current error) and for the trend rule |
+| `tables/online_vs_fixed.csv` | `airtwin reproduce` | Fixed against real-time expected-value model: the share of a +30 % step drift each can still see, month by month after the onset (median over the 12 Beijing PM2.5 sensors), and each model's error while the sensors are healthy |
+| `tables/design.csv` | `airtwin reproduce` | Design study on Beijing year 2 only: every candidate detector setting with recall, precision, F1, false alarms, delay, errors and what-if accuracy; which candidates were eligible, which one the rule selects and which one the configuration uses |
 | `benchmark/throughput.csv` | `airtwin reproduce` (`--kafka` adds the Kafka + Spark backend) | Readings per second and milliseconds per hourly cycle; machine-dependent, so not verified |
-| `figures/*.png`, `figures/*.svg` | `airtwin report` (called by `reproduce`) | UCI RMSE, Beijing RMSE, detection delay, ablation, sensitivity and what-if figures (300 dpi PNG and SVG) |
-| `replay.json` | `airtwin reproduce` | Thirty days of the twin around an injected drift, replayed by the web twin (copied to `site/data/replay.json` by `report`) |
+| `figures/*.png`, `figures/*.svg` | `airtwin report` (called by `reproduce`) | UCI RMSE, Beijing RMSE, detection delay, ablation, sensitivity, what-if, design-study, case-study and fixed-versus-online figures (300 dpi PNG and SVG) |
+| `replay.json` | `airtwin reproduce` | Thirty days of the twin ending a week after the first injected drift is healed, replayed by the web twin (copied to `site/data/replay.json` by `report`) |
 | `SHA256SUMS` | `airtwin reproduce` | SHA-256 of every table, figure and the replay |
 | `reference/full/`, `reference/smoke/` | `airtwin reproduce --update-reference` | Reference tables that `airtwin verify` compares with, value by value |
 | `smoke/` | `airtwin reproduce --smoke` | The small seeded slice run by CI |

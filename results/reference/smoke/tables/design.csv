@@ -1,0 +1,3 @@
+candidate,method,ewma_limit,cusum_h,confirm_hours,smooth_hours,runs,recall,precision,f1,false_alarms_per_1000h,median_delay_h,rmse_drifted_selfheal,rmse_healthy_selfheal,rmse_all_selfheal,what_if_error_hold,what_if_error_trend,min_recall,eligible,selected,in_config
+v1_default,both,8,30,24,24,3,1,0.09263157895,0.168989547,0.3188466071,789.3333333,18.65547728,3.506225197,6.401445649,0.116689201,0.2610544895,0.85,True,False,False
+ewma6,ewma,6,30,24,24,3,1,0.4361111111,0.5984848485,0.04505441187,1064,22.51942836,1.579191878,5.642105152,0.05490858606,0.6296627173,0.85,True,True,True
