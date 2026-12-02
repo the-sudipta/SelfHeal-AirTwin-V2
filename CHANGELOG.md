@@ -2,6 +2,44 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/).
 
+## [2.0.0] - 2026-12-01
+
+The detector chosen by a reproducible design study on held-out data. Development moves to this repository, SelfHeal-AirTwin-V2; v1.0.0 stays archived in the original repository and on Zenodo.
+
+### Changed (results change: major version)
+
+- The drift detector is an EWMA with alarm limit 6 (`twin.drift.method: ewma`, `ewma_limit: 6.0`), chosen on Beijing year 2 only by the design study below. EWMA together with CUSUM, the v1.0.0 setting, is kept as the ablation variant `with_cusum` (it replaces `ewma_only`, which is now the full twin).
+- A new fit that replaces an active correction is reported as a refit ("correction replaced"), not as a new heal, so one drift is no longer counted as many alarms.
+- The what-if holds the latest estimated error constant (`twin.what_if.use_trend: false`); the trend of recent corrections was 2–14 times less accurate at 30 days on the design year and on the evaluation years.
+- The web-twin replay ends 7 days after the first injected drift is healed (`experiments.beijing.replay_after_heal_days`), so it always shows a whole detect–heal cycle.
+- Links, badges, citation metadata and the release image (`ghcr.io/the-sudipta/selfheal-airtwin-v2`) point to this repository.
+- The repository uses SHA-256 object names; the history of v0.1.0–v1.0.0 is carried over and signed again with the current key (see INTEGRITY.md, section 3).
+
+### Added
+
+- `airtwin.experiments.design`: the design study. Fourteen detector settings run on the same seeded drifts in Beijing year 2 (year 1 trains the models; years 3–4 are never used); the rule fixed beforehand picks the highest F1 among settings that catch at least 85 % of drifts. `reproduce` writes `tables/design.csv`, verified like every other table, with `eligible`, `selected` and `in_config` columns.
+- `runner.run_scenarios`: one parallel run loop shared by the experiments and the design study.
+- The what-if checks record the projection of both rules (`projected`, `projected_trend`) and `tables/what_if.csv` both errors (`abs_error_mean`, `abs_error_trend_mean`).
+- Figures `case_study` (one drifting sensor: true, raw and published values with the drift score, drift start, detection and healing) and `design` (recall against precision of every candidate); `what_if` now compares both rules.
+- `airtwin.experiments.online` and `tables/online_vs_fixed.csv`: a +30 % step drift on all 12 Beijing PM2.5 sensors seen by the fixed LightGBM and by a real-time model (recursive least squares updated every hour). The fixed model keeps seeing 27–32 % of the 30 % drift for six months; the real-time model sees 3 % after two months and none after three, although it is slightly more accurate while the sensors are healthy (12.5 against 13.1 µg/m³). Figure `online_vs_fixed`.
+- `airtwin.experiments.figures`: every figure redrawn to be read at a glance, with the message in the title, values on bars and points, the better direction, guide lines to the axes and our method in one colour; the UCI figure shows each sensor in its own unit instead of relative values.
+- `experiments.design`, `experiments.online` and `experiments.smoke.design_candidates` configuration sections; tests for the design study, the online comparison, the refit rule and the what-if switch (153 tests).
+
+### Fixed
+
+- The sensitivity figure's title no longer overlaps the panel titles.
+- The architecture diagram, README, site and folder guides no longer describe the detector as "EWMA + CUSUM".
+
+### Results (full run, years 3–4, 340 runs; design study, year 2, 420 runs)
+
+- Beijing PM2.5: precision 0.26–0.31 (v1.0.0: 0.03), false alarms 0.03–0.04 per 1,000 sensor-hours (0.49–0.56), recall 0.88–0.91 (1.00), median delay 570 h step, 1,586 h linear, 2,221 h exponential.
+- RMSE of published values over all sensors 5.1–6.0 µg/m³, the lowest of all methods (raw 7.2–7.7); healthy sensors 1.6–1.9 (v1.0.0: 3.4–4.0); drifting sensors 20.2–22.5 (Kalman gain tracking 13.2–13.4 is lower there and 12.6–13.1 on healthy sensors).
+- What-if error at 30 days 0.06–0.09 (trend rule 0.19–0.89).
+- UCI Air Quality: NO₂ 39.4 against 59.1 for one-time calibration; NOx worse than the baselines (221.0 against 186.9); CO is no longer corrected (1.13, equal to one-time calibration).
+- `verify`: PASS on the full and the smoke set (12 tables each). Throughput about 16,000 readings per second on the memory backend (machine-dependent).
+
+[2.0.0]: https://github.com/the-sudipta/SelfHeal-AirTwin-V2/releases/tag/v2.0.0
+
 ## [1.0.0] - 2026-10-31
 
 The complete research software: every result of the paper from one command, verified, released and archived.
