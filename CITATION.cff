@@ -14,16 +14,10 @@ authors:
   - family-names: Das
     given-names: Sudipta Kumar
     email: sudiptakumar400@gmail.com
+    orcid: "https://orcid.org/0009-0000-7521-7763"
+    affiliation: "American International University-Bangladesh (AIUB), Dhaka, Bangladesh"
 version: 2.0.0
-doi: 10.5281/zenodo.23839854
-identifiers:
-  - type: doi
-    value: 10.5281/zenodo.23839854
-    description: Zenodo archive of the previous release, v1.0.0
-  - type: swh
-    value: "swh:1:rel:4ead9712705fffd173382128dbf882bee63d1a7a"
-    description: Software Heritage identifier of the previous release, v1.0.0
-date-released: 2026-12-01
+date-released: 2026-12-03
 license: MIT
 repository-code: "https://github.com/the-sudipta/SelfHeal-AirTwin-V2"
 url: "https://the-sudipta.github.io/SelfHeal-AirTwin-V2/"

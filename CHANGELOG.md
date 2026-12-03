@@ -2,7 +2,7 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/).
 
-## [2.0.0] - 2026-12-01
+## [2.0.0] - 2026-12-03
 
 The detector chosen by a reproducible design study on held-out data. Development moves to this repository, SelfHeal-AirTwin-V2; v1.0.0 stays archived in the original repository and on Zenodo.
 
