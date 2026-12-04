@@ -9,14 +9,14 @@ from airtwin.experiments.design import candidate_twin, design_config, select
 CFG = load_config(Path(__file__).resolve().parents[1] / "configs" / "default.yaml")
 
 
-def test_candidate_sets_only_the_detector() -> None:
-    candidate = DesignCandidate("x", "both", 7.0, 50.0, 48, 36)
+def test_candidate_sets_its_detector_and_healer_settings() -> None:
+    candidate = DesignCandidate("x", "both", 7.0, 50.0, 48, 36, 0.2, "ratio", True, 1e-7)
     twin = candidate_twin(CFG.twin, candidate)
-    drift = twin.drift
+    drift, heal = twin.drift, twin.heal
     assert (drift.method, drift.ewma_limit, drift.cusum_h) == ("both", 7.0, 50.0)
-    assert (drift.confirm_hours, drift.smooth_hours) == (48, 36)
-    assert drift.ewma_lambda == CFG.twin.drift.ewma_lambda
-    assert twin.heal == CFG.twin.heal
+    assert (drift.confirm_hours, drift.smooth_hours, drift.ewma_lambda) == (48, 36, 0.2)
+    assert (heal.fit_model, heal.track, heal.track_q) == ("ratio", True, 1e-7)
+    assert heal.fit_hours == CFG.twin.heal.fit_hours  # everything else is unchanged
 
 
 def test_design_never_reaches_the_evaluation_years() -> None:
@@ -32,11 +32,15 @@ def test_rule_picks_highest_f1_among_candidates_with_enough_recall() -> None:
     table = pd.DataFrame(
         {
             "candidate": ["a", "b", "c"],
-            "method": ["ewma", "ewma", "both"],
-            "ewma_limit": [6.0, 6.0, 8.0],
+            "method": [CFG.twin.drift.method, "ewma", "both"],
+            "ewma_limit": [CFG.twin.drift.ewma_limit, 6.0, 8.0],
             "cusum_h": [30.0, 30.0, 30.0],
             "confirm_hours": [24, 72, 24],
             "smooth_hours": [24, 24, 24],
+            "ewma_lambda": [CFG.twin.drift.ewma_lambda] * 3,
+            "fit_model": [CFG.twin.heal.fit_model] * 3,
+            "track": [CFG.twin.heal.track] * 3,
+            "track_q": [CFG.twin.heal.track_q] * 3,
             "recall": [0.86, 0.70, 0.99],
             "f1": [0.50, 0.72, 0.15],
         }
@@ -51,10 +55,29 @@ def test_rule_picks_highest_f1_among_candidates_with_enough_recall() -> None:
 def test_configured_detector_is_one_of_the_candidates() -> None:
     names = [c.name for c in CFG.experiments.design.candidates]
     assert len(names) == len(set(names))
-    drift = CFG.twin.drift
+    drift, heal = CFG.twin.drift, CFG.twin.heal
+    chosen = (
+        drift.method,
+        drift.ewma_limit,
+        drift.confirm_hours,
+        drift.smooth_hours,
+        drift.ewma_lambda,
+        heal.fit_model,
+        heal.track,
+        heal.track_q,
+    )
     assert any(
-        (c.method, c.ewma_limit, c.confirm_hours, c.smooth_hours)
-        == (drift.method, drift.ewma_limit, drift.confirm_hours, drift.smooth_hours)
+        (
+            c.method,
+            c.ewma_limit,
+            c.confirm_hours,
+            c.smooth_hours,
+            c.ewma_lambda,
+            c.fit_model,
+            c.track,
+            c.track_q,
+        )
+        == chosen
         for c in CFG.experiments.design.candidates
     )
     assert set(CFG.experiments.smoke.design_candidates) <= set(names)

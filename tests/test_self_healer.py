@@ -146,3 +146,67 @@ def test_healthy_pairs_give_a_small_unhelpful_proposal() -> None:
     assert proposal is not None
     assert abs(proposal.relative_error) < 0.05
     assert proposal.improvement < 0.3
+
+
+def test_ratio_fit_is_a_gain_through_zero() -> None:
+    expected, raw = pairs(168, gain=0.6, offset=0.0)
+    result = fit_correction(expected, raw, replace(SETTINGS, fit_model="ratio"))
+    assert result is not None
+    assert result.correction.offset == 0.0
+    assert result.correction.gain == pytest.approx(0.6, abs=0.01)
+
+
+def test_ratio_fit_is_not_pulled_towards_one_by_a_noisy_expected_value() -> None:
+    # the expected value carries its own error (as a model's does): a fitted slope flattens,
+    # the ratio of the totals does not
+    rng = np.random.default_rng(3)
+    truth = rng.uniform(10, 150, 168)
+    raw = 0.6 * truth
+    expected = truth + rng.normal(0, 25, 168)
+    linear = fit_correction(expected, raw, SETTINGS)
+    ratio = fit_correction(expected, raw, replace(SETTINGS, fit_model="ratio"))
+    assert linear is not None and ratio is not None
+    assert abs(ratio.correction.gain - 0.6) < abs(linear.correction.gain - 0.6)
+    assert ratio.correction.gain == pytest.approx(0.6, abs=0.03)
+
+
+def test_tracking_follows_a_growing_gain_every_hour() -> None:
+    tracked = replace(SETTINGS, fit_model="ratio", track=True, track_q=1e-5)
+    healer = SelfHealer(tracked)
+    expected, raw = pairs(168, gain=1.2, offset=0.0, seed=4)
+    for e, r in zip(expected, raw, strict=True):
+        healer.observe(float(r), float(e))
+    healer.heal()
+    assert healer.correction.gain == pytest.approx(1.2, abs=0.02)
+    rng = np.random.default_rng(5)
+    for hour in range(720):  # the drift keeps growing to 1.5 over 30 days
+        e = float(rng.uniform(10, 150))
+        healer.observe((1.2 + 0.3 * hour / 720) * e + float(rng.normal(0, 2)), e)
+    assert healer.correction.gain == pytest.approx(1.5, abs=0.05)
+    assert not healer.refit_due or healer.active
+
+
+def test_without_tracking_the_gain_waits_for_a_refit() -> None:
+    healer = SelfHealer(replace(SETTINGS, fit_model="ratio"))
+    expected, raw = pairs(168, gain=1.2, offset=0.0, seed=4)
+    for e, r in zip(expected, raw, strict=True):
+        healer.observe(float(r), float(e))
+    healer.heal()
+    before = healer.correction
+    healer.observe(2.0 * 100.0, 100.0)
+    assert healer.correction == before
+
+
+def test_tracking_skips_hours_without_a_usable_pair() -> None:
+    healer = SelfHealer(replace(SETTINGS, fit_model="ratio", track=True))
+    expected, raw = pairs(168, gain=1.2, offset=0.0, seed=6)
+    for e, r in zip(expected, raw, strict=True):
+        healer.observe(float(r), float(e))
+    healer.heal()
+    before = healer.correction
+    healer.observe(math.nan, 50.0)
+    healer.observe(60.0, math.nan)
+    healer.observe(60.0, 0.0)
+    assert healer.correction == before
+    healer.checked()
+    assert not healer.refit_due

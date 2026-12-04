@@ -70,6 +70,7 @@ RUN useradd --create-home --uid 10001 airtwin
 WORKDIR /app
 COPY --from=data /app/data/raw ./data/raw
 COPY data/checksums.sha256 data/README.md ./data/
+COPY data/transfer ./data/transfer
 COPY configs ./configs
 COPY src ./src
 COPY web ./web

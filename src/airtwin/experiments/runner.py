@@ -107,9 +107,24 @@ def build_beijing_context(cfg: Config, variants: Sequence[str]) -> BeijingContex
         columns={"station": SITE}
     )
     columns = [*exp.variables, *beijing_loader.WEATHER_COLUMNS]
+    return build_context(cfg, full, columns, _beijing_target(cfg), variants)
+
+
+def build_context(
+    cfg: Config,
+    full: pd.DataFrame,
+    columns: list[str],
+    target: TargetSpec,
+    variants: Sequence[str],
+) -> BeijingContext:
+    """Any sensor network in long layout: train on its first year, keep the rest for monitoring.
+
+    The drift protocol (``experiments.beijing``: drifted sensors, sizes, shapes, start of the
+    evaluation) is the same for every network, so results from different countries compare.
+    """
+    exp = cfg.experiments.beijing
     full = full[[TIMESTAMP, SITE, *columns]]
     sites = sorted(full[SITE].unique())
-    target = _beijing_target(cfg)
     start = full[TIMESTAMP].min() + pd.Timedelta(hours=target.calibration_hours)
     calibration = full[full[TIMESTAMP] < start]
     rows = [flatten(t) for t in MemoryStream(calibration, columns)]

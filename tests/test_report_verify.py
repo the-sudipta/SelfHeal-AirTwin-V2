@@ -268,6 +268,28 @@ def test_figures_markdown_readme_and_replay(tmp_path: Path) -> None:
     block = report.results_markdown(tmp_path)
     assert "| s1_co | 1.00 | 0.90 | 0.70 | 0.80 | 0.60 |" in block
     assert "| step | 2 | 1.00 | 0.50 | 0.60 | 100 |" in block
+    assert "Transfer test" not in block  # no transfer tables, no transfer section
+    tables = tmp_path / "tables"
+    ci = {"rmse_mean": 2.0, "rmse_ci_low": 1.5, "rmse_ci_high": 2.5}
+    pd.DataFrame(
+        [{"kind": "step", "method": m, "sensors": "all", **ci} for m in report.METHOD_LABELS]
+    ).to_csv(tables / "transfer_methods.csv", index=False)
+    pd.DataFrame(
+        [
+            {
+                "kind": "step",
+                "runs": 3,
+                "recall_mean": 0.9,
+                "precision_mean": 0.4,
+                "false_alarms_per_1000h_mean": 0.05,
+                "median_delay_h_mean": 200.0,
+            }
+        ]
+    ).to_csv(tables / "transfer_detection.csv", index=False)
+    block = report.results_markdown(tmp_path)
+    assert "| step | 3 | 0.90 | 0.40 | 0.05 | 200 |" in block
+    assert "| step | " + " | ".join(["2.00 [1.50, 2.50]"] * 5) + " |" in block
+    assert "fig10_transfer" in {p.stem for p in report.make_figures(tmp_path)}
     readme = tmp_path / "README.md"
     readme.write_text(f"intro\n{report.START}\nold\n{report.END}\nend\n", encoding="utf-8")
     report.update_readme(readme, "new")

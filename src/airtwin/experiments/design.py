@@ -1,4 +1,4 @@
-"""The design study: how the drift detector settings were chosen, on Beijing year 2 only.
+"""The design study: how the detector and healer settings were chosen, on Beijing year 2 only.
 
 Year 1 trains the expected-value models (as in every experiment). Drifts are injected into
 year 2 with the same seeded plan as the evaluation, and each candidate detector setting runs
@@ -25,12 +25,30 @@ from airtwin.experiments.ablation import FULL
 from airtwin.stream.memory_stream import TIMESTAMP
 
 DETECTION = ("recall", "precision", "f1", "false_alarms_per_1000h", "median_delay_h")
-ERRORS = ("rmse_drifted_selfheal", "rmse_healthy_selfheal", "rmse_all_selfheal")
+ERRORS = (
+    "rmse_drifted_selfheal",
+    "rmse_healthy_selfheal",
+    "rmse_all_selfheal",
+    "correct_drifted_selfheal",
+    "correct_healthy_selfheal",
+    "correct_all_selfheal",
+)
+SETTINGS = (
+    "method",
+    "ewma_limit",
+    "cusum_h",
+    "confirm_hours",
+    "smooth_hours",
+    "ewma_lambda",
+    "fit_model",
+    "track",
+    "track_q",
+)
 WHAT_IF_HORIZON_DAYS = 30
 
 
 def candidate_twin(twin: TwinConfig, candidate: DesignCandidate) -> TwinConfig:
-    """The twin settings with one candidate's detector."""
+    """The twin settings with one candidate's detector and healer."""
     drift = replace(
         twin.drift,
         method=candidate.method,
@@ -38,8 +56,15 @@ def candidate_twin(twin: TwinConfig, candidate: DesignCandidate) -> TwinConfig:
         cusum_h=candidate.cusum_h,
         confirm_hours=candidate.confirm_hours,
         smooth_hours=candidate.smooth_hours,
+        ewma_lambda=candidate.ewma_lambda,
     )
-    return replace(twin, drift=drift)
+    heal = replace(
+        twin.heal,
+        fit_model=candidate.fit_model,
+        track=candidate.track,
+        track_q=candidate.track_q,
+    )
+    return replace(twin, drift=drift, heal=heal)
 
 
 def design_config(cfg: Config) -> Config:
@@ -74,15 +99,9 @@ def summarise_candidate(
 ) -> dict[str, float | str | int]:
     """Mean detection, error and what-if accuracy of one candidate over its runs."""
     metrics = pd.DataFrame([r.metrics for r in results])
-    row: dict[str, float | str | int] = {
-        "candidate": candidate.name,
-        "method": candidate.method,
-        "ewma_limit": candidate.ewma_limit,
-        "cusum_h": candidate.cusum_h,
-        "confirm_hours": candidate.confirm_hours,
-        "smooth_hours": candidate.smooth_hours,
-        "runs": len(results),
-    }
+    row: dict[str, float | str | int] = {"candidate": candidate.name}
+    row.update({name: getattr(candidate, name) for name in SETTINGS})
+    row["runs"] = len(results)
     for column in (*DETECTION, *ERRORS):
         row[column] = float(metrics[column].mean())
     checks = runner.what_if_checks(results)
@@ -101,13 +120,17 @@ def select(table: pd.DataFrame, min_recall: float, chosen: TwinConfig) -> pd.Dat
     out["eligible"] = out.recall >= min_recall
     best = out[out.eligible].f1.idxmax() if out.eligible.any() else None
     out["selected"] = out.index == best
-    drift = chosen.drift
+    drift, heal = chosen.drift, chosen.heal
     out["in_config"] = (
         (out.method == drift.method)
         & np.isclose(out.ewma_limit, drift.ewma_limit)
         & np.isclose(out.cusum_h, drift.cusum_h)
         & (out.confirm_hours == drift.confirm_hours)
         & (out.smooth_hours == drift.smooth_hours)
+        & np.isclose(out.ewma_lambda, drift.ewma_lambda)
+        & (out.fit_model == heal.fit_model)
+        & (out.track == heal.track)
+        & np.isclose(out.track_q, heal.track_q)
     )
     return out
 

@@ -27,7 +27,12 @@ def test_each_variant_changes_exactly_one_thing() -> None:
     assert apply_variant(TWIN, TARGET, "cusum_only")[0].drift.method == "cusum"
     assert apply_variant(TWIN, TARGET, "no_self_healing")[0].heal.enabled is False
     assert apply_variant(TWIN, TARGET, "no_trust_substitution")[0].trust_substitution is False
-    assert len(VARIANTS) == 7
+    assert TWIN.heal.track and TWIN.heal.fit_model == "ratio"
+    untracked = apply_variant(TWIN, TARGET, "no_tracking")[0].heal
+    assert not untracked.track and untracked.fit_model == "ratio"
+    sloped = apply_variant(TWIN, TARGET, "linear_fit")[0].heal
+    assert sloped.track and sloped.fit_model == "linear"
+    assert len(VARIANTS) == 9
     with pytest.raises(ValueError, match="unknown ablation variant"):
         apply_variant(TWIN, TARGET, "no_brain")
 

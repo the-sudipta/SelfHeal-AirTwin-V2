@@ -66,6 +66,9 @@ twin:
     trim_mad: 3
     min_effect: 0.1
     min_improvement: 0.3
+    fit_model: linear
+    track: false
+    track_q: 1.0e-5
   feedback:
     min_relative_error: 0.05
     duration_weight_days: 7
@@ -132,7 +135,8 @@ experiments:
     seeds: 1
     min_recall: 0.85
     candidates:
-      a: [ewma, 6.0, 30.0, 24, 24]
+      a: {method: ewma, limit: 6.0, cusum: 30.0, confirm: 24, smooth: 24, lambda: 0.05,
+          fit: linear, track: false, q: 1.0e-5}
   smoke:
     seeds: 1
     sensitivity_seeds: 1
@@ -288,8 +292,11 @@ def test_experiments_section_is_parsed_and_validated(tmp_path: Path) -> None:
     assert exp.design.candidates[0].method == "ewma"
     assert exp.design.min_recall == 0.85
     cases = [
-        ("a: [ewma, 6.0, 30.0, 24, 24]", "a: [wave, 6.0, 30.0, 24, 24]", "method must be one"),
-        ("a: [ewma, 6.0, 30.0, 24, 24]", "a: [ewma, 6.0, 30.0, 24]", "five values"),
+        ("a: {method: ewma,", "a: {method: wave,", "method must be one"),
+        ("fit: linear, track: false, q", "fit: cubic, track: false, q", "fit must be one"),
+        ("lambda: 0.05,\n", "lambda: 1.5,\n", "lambda must be in"),
+        ("      a: {method: ewma,", "      a: [ewma]\n      b: {method: ewma,", "be a mapping"),
+        ("    fit_model: linear\n", "    fit_model: cubic\n", "fit_model must be one"),
         ("design_candidates: [a]", "design_candidates: [zz]", "unknown candidates"),
         ('end: "2013-03-01 05:00"', 'end: "2013-03-01 01:00"', "must be before"),
         ("magnitude: [0.2, 0.5]", "magnitude: [0.5, 0.2]", "low <= high"),

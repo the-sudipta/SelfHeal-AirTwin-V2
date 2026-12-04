@@ -3,6 +3,7 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
+import pandas as pd
 import pytest
 
 import airtwin
@@ -81,6 +82,9 @@ twin:
     trim_mad: 3
     min_effect: 0.1
     min_improvement: 0.3
+    fit_model: linear
+    track: false
+    track_q: 1.0e-5
   feedback:
     min_relative_error: 0.05
     duration_weight_days: 7
@@ -153,7 +157,8 @@ experiments:
     seeds: 1
     min_recall: 0.85
     candidates:
-      a: [ewma, 6.0, 30.0, 24, 24]
+      a: {{method: ewma, limit: 6.0, cusum: 30.0, confirm: 24, smooth: 24, lambda: 0.05,
+          fit: linear, track: false, q: 1.0e-5}}
   smoke:
     seeds: 1
     sensitivity_seeds: 1
@@ -293,3 +298,23 @@ def test_report_leaves_read_only_repository_files_alone(
     out = capsys.readouterr().out
     assert "README.md results block is read-only here (container); left unchanged" in out
     assert "site/data/replay.json is read-only here (container); left unchanged" in out
+
+
+def test_transfer_command_writes_its_tables(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    config = make_project(tmp_path)
+    methods = pd.DataFrame(
+        [
+            {"kind": "step", "method": m, "sensors": s, "rmse_mean": 1.5}
+            for m in ("raw", "selfheal")
+            for s in ("all", "drifted")
+        ]
+    )
+    detection = pd.DataFrame([{"kind": "step", "recall_mean": 0.9}])
+    tables = {"tables/transfer_methods.csv": methods, "tables/transfer_detection.csv": detection}
+    monkeypatch.setattr(cli.transfer, "run_transfer", lambda cfg, smoke: tables)
+    assert main(["--config", str(config), "transfer", "--smoke"]) == 0
+    out = capsys.readouterr().out
+    assert "transfer_methods.csv" in out and "selfheal" in out
+    assert (tmp_path / "results" / "smoke" / "tables" / "transfer_detection.csv").is_file()

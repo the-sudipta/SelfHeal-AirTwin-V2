@@ -1,4 +1,5 @@
 import math
+from dataclasses import replace
 from datetime import datetime, timedelta
 
 import numpy as np
@@ -298,3 +299,43 @@ def test_detection_while_corrected_names_the_published_value() -> None:
     after = [e.message for e in events[first_heal:] if e.kind is EventKind.DETECT]
     assert before == ["drift confirmed, reads high"]
     assert after and all(m.startswith("drift confirmed, published values read") for m in after)
+
+
+def test_tracked_correction_is_reviewed_not_refitted() -> None:
+    tracked = replace(TWIN, heal=replace(TWIN.heal, fit_model="ratio", track=True))
+    engine = TwinEngine(tracked, TARGET, SITES)
+    key = SensorKey(DRIFT_SITE, "pm25")
+    events = [e for r in engine.run(ticks(DRIFT_START + 400)) for e in r.events if e.key == key]
+    kinds = [e.kind for e in events]
+    assert EventKind.HEAL in kinds
+    reviews = [e.message for e in events if e.kind is EventKind.REFIT]
+    # a fresh alarm may replace the correction; every routine review only checks the tracked one
+    routine = [m for m in reviews if not m.startswith("correction replaced")]
+    assert routine and all(m.startswith("correction tracked") for m in routine)
+    assert engine.snapshot is not None
+    published = engine.snapshot.sensors[key]
+    assert published.correction.offset == 0.0
+    assert published.correction.gain == pytest.approx(1.4, abs=0.1)
+
+
+def test_tracked_correction_is_retired_when_the_drift_goes_away() -> None:
+    tracked = replace(TWIN, heal=replace(TWIN.heal, fit_model="ratio", track=True, track_q=1e-4))
+    data = ticks(DRIFT_START + 1200)
+    end = DRIFT_START + 240  # site C recovers by itself after 10 days
+    recovered = [
+        Tick(
+            t.timestamp,
+            tuple(
+                Reading(r.site, {"pm25": r.values["pm25"] / 1.4})
+                if r.site == DRIFT_SITE and i >= end
+                else r
+                for r in t.readings
+            ),
+        )
+        for i, t in enumerate(data)
+    ]
+    engine = TwinEngine(tracked, TARGET, SITES)
+    key = SensorKey(DRIFT_SITE, "pm25")
+    kinds = [e.kind for r in engine.run(recovered) for e in r.events if e.key == key]
+    assert EventKind.HEAL in kinds
+    assert EventKind.RECOVERED in kinds

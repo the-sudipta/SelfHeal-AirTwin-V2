@@ -41,20 +41,20 @@ twin:
     min_baseline_points: 100    # fewer usable residuals keeps the sensor in warm-up
     min_sigma: 1.0e-6           # floor for the residual spread, avoids division by zero
     smooth_hours: 24            # rolling median of the residual: suppresses hour-long pollution episodes
-    ewma_lambda: 0.05           # smoothing factor of the EWMA of standardised residuals
+    ewma_lambda: 0.10           # smoothing factor of the EWMA of standardised residuals
     ewma_limit: 6.0             # alarm when |EWMA| exceeds this many of its observed baseline spreads
     cusum_k: 0.5                # CUSUM allowance, in residual standard deviations
     cusum_h: 30.0               # CUSUM decision threshold, in residual standard deviations
     watch_level: 0.5            # drift score at which a sensor is put on watch
     confirm_hours: 24           # consecutive alarm hours before drift is confirmed
-    # Defaults chosen on Beijing year 2 only (year 1 trains the models); years 3-4 are left for
-    # evaluation. EWMA with limit 6 had the best F1 among settings that caught >= 85% of drifts.
+    # Chosen on Beijing year 2 only (year 1 trains the models); years 3-4 are left for evaluation.
+    # Rule: the best F1 among settings that catch >= 85% of drifts (experiments.design, below).
   heal:
     enabled: true               # false: detect only, publish raw values (ablation)
     fit_hours: 168             # the correction is fitted on the last 7 days of (expected, raw) pairs
     min_pairs: 48               # fewer usable pairs: no correction yet
-    gain_min_pairs: 72          # a gain needs ~3 days of varying concentrations; before that, offset only
-    refit_hours: 24             # refit while a correction is active, so a growing drift stays corrected
+    gain_min_pairs: 72          # linear fit: a slope needs ~3 days of varying concentrations
+    refit_hours: 24             # refit (with track: review) an active correction this often
     fit_gain: true              # fit offset and gain; false fits an offset only (ablation)
     min_gain: 0.25              # bounds that keep a correction from inverting or erasing a signal
     max_gain: 4.0
@@ -62,6 +62,9 @@ twin:
     min_effect: 0.10            # a correction must change readings at the usual level by at least 10%
     min_improvement: 0.30       # and cut the median absolute residual on its window by at least 30%;
                                 # otherwise an alarm is dismissed, or an active correction is retired
+    fit_model: ratio            # ratio (gain through zero) or linear (offset and gain); see design
+    track: true                 # after healing, a Kalman filter follows the gain every hour
+    track_q: 1.0e-7             # how fast the tracked gain may change per hour
   feedback:
     min_relative_error: 0.05    # sensors whose correction changes readings by less than 5% are not listed
     duration_weight_days: 7.0   # a fault that has lasted this long counts double
@@ -147,28 +150,47 @@ experiments:
     min_hours_after_onset: 2160   # every design drift has at least 90 days of monitoring
     seeds: 10                     # repetitions per drift type and candidate
     min_recall: 0.85              # rule: the highest F1 among candidates that catch >= 85% of drifts
-    candidates:                   # name: [method, ewma_limit, cusum_h, confirm_hours, smooth_hours]
-      ewma8_cusum30: [both, 8.0, 30.0, 24, 24]
-      confirm72: [both, 8.0, 30.0, 72, 24]
-      confirm168: [both, 8.0, 30.0, 168, 24]
-      smooth72: [both, 8.0, 30.0, 24, 72]
-      confirm72_smooth72: [both, 8.0, 30.0, 72, 72]
-      confirm168_smooth72: [both, 8.0, 30.0, 168, 72]
-      cusum60: [both, 8.0, 60.0, 24, 24]
-      cusum120: [both, 8.0, 120.0, 24, 24]
-      cusum120_confirm72: [both, 8.0, 120.0, 72, 24]
-      ewma8: [ewma, 8.0, 30.0, 24, 24]
-      ewma6: [ewma, 6.0, 30.0, 24, 24]           # selected (twin.drift)
-      ewma5: [ewma, 5.0, 30.0, 24, 24]
-      ewma6_confirm72: [ewma, 6.0, 30.0, 72, 24]
-      ewma6_smooth72: [ewma, 6.0, 30.0, 24, 72]
+    # Every candidate names all its settings. v2 (2026-12-01) tried the first 14, which only
+    # change the detector; v3 adds the healer: a ratio fit (gain through zero) and hourly
+    # tracking of the gain after healing (Kalman filter, change per hour q). All on year 2 only.
+    candidates:
+      ewma8_cusum30:       {method: both,  limit: 8.0, cusum: 30.0,  confirm: 24,  smooth: 24, lambda: 0.05, fit: linear, track: false, q: 1.0e-5}
+      confirm72:           {method: both,  limit: 8.0, cusum: 30.0,  confirm: 72,  smooth: 24, lambda: 0.05, fit: linear, track: false, q: 1.0e-5}
+      confirm168:          {method: both,  limit: 8.0, cusum: 30.0,  confirm: 168, smooth: 24, lambda: 0.05, fit: linear, track: false, q: 1.0e-5}
+      smooth72:            {method: both,  limit: 8.0, cusum: 30.0,  confirm: 24,  smooth: 72, lambda: 0.05, fit: linear, track: false, q: 1.0e-5}
+      confirm72_smooth72:  {method: both,  limit: 8.0, cusum: 30.0,  confirm: 72,  smooth: 72, lambda: 0.05, fit: linear, track: false, q: 1.0e-5}
+      confirm168_smooth72: {method: both,  limit: 8.0, cusum: 30.0,  confirm: 168, smooth: 72, lambda: 0.05, fit: linear, track: false, q: 1.0e-5}
+      cusum60:             {method: both,  limit: 8.0, cusum: 60.0,  confirm: 24,  smooth: 24, lambda: 0.05, fit: linear, track: false, q: 1.0e-5}
+      cusum120:            {method: both,  limit: 8.0, cusum: 120.0, confirm: 24,  smooth: 24, lambda: 0.05, fit: linear, track: false, q: 1.0e-5}
+      cusum120_confirm72:  {method: both,  limit: 8.0, cusum: 120.0, confirm: 72,  smooth: 24, lambda: 0.05, fit: linear, track: false, q: 1.0e-5}
+      ewma8:               {method: ewma,  limit: 8.0, cusum: 30.0,  confirm: 24,  smooth: 24, lambda: 0.05, fit: linear, track: false, q: 1.0e-5}
+      ewma6:               {method: ewma,  limit: 6.0, cusum: 30.0,  confirm: 24,  smooth: 24, lambda: 0.05, fit: linear, track: false, q: 1.0e-5}
+      ewma5:               {method: ewma,  limit: 5.0, cusum: 30.0,  confirm: 24,  smooth: 24, lambda: 0.05, fit: linear, track: false, q: 1.0e-5}
+      ewma6_confirm72:     {method: ewma,  limit: 6.0, cusum: 30.0,  confirm: 72,  smooth: 24, lambda: 0.05, fit: linear, track: false, q: 1.0e-5}
+      ewma6_smooth72:      {method: ewma,  limit: 6.0, cusum: 30.0,  confirm: 24,  smooth: 72, lambda: 0.05, fit: linear, track: false, q: 1.0e-5}
+      ratio:               {method: ewma,  limit: 6.0, cusum: 30.0,  confirm: 24,  smooth: 24, lambda: 0.05, fit: ratio,  track: false, q: 1.0e-5}
+      track:               {method: ewma,  limit: 6.0, cusum: 30.0,  confirm: 24,  smooth: 24, lambda: 0.05, fit: linear, track: true,  q: 1.0e-6}
+      ratio_track_q5:      {method: ewma,  limit: 6.0, cusum: 30.0,  confirm: 24,  smooth: 24, lambda: 0.05, fit: ratio,  track: true,  q: 1.0e-5}
+      ratio_track_q6:      {method: ewma,  limit: 6.0, cusum: 30.0,  confirm: 24,  smooth: 24, lambda: 0.05, fit: ratio,  track: true,  q: 1.0e-6}
+      ratio_track_q7:      {method: ewma,  limit: 6.0, cusum: 30.0,  confirm: 24,  smooth: 24, lambda: 0.05, fit: ratio,  track: true,  q: 1.0e-7}
+      ratio_track_l10:     {method: ewma,  limit: 6.0, cusum: 30.0,  confirm: 24,  smooth: 24, lambda: 0.10, fit: ratio,  track: true,  q: 1.0e-6}
+      ratio_track_l20:     {method: ewma,  limit: 6.0, cusum: 30.0,  confirm: 24,  smooth: 24, lambda: 0.20, fit: ratio,  track: true,  q: 1.0e-6}
+      ratio_track_l10_q7:  {method: ewma,  limit: 6.0, cusum: 30.0,  confirm: 24,  smooth: 24, lambda: 0.10, fit: ratio,  track: true,  q: 1.0e-7}
+      ratio_track_l10_e5:  {method: ewma,  limit: 5.0, cusum: 30.0,  confirm: 24,  smooth: 24, lambda: 0.10, fit: ratio,  track: true,  q: 1.0e-6}
+      ratio_track_l10_e8:  {method: ewma,  limit: 8.0, cusum: 30.0,  confirm: 24,  smooth: 24, lambda: 0.10, fit: ratio,  track: true,  q: 1.0e-6}
+      linear_track_l10:    {method: ewma,  limit: 6.0, cusum: 30.0,  confirm: 24,  smooth: 24, lambda: 0.10, fit: linear, track: true,  q: 1.0e-6}
+  transfer:                       # the unchanged twin on a network in another country (run once)
+    file: data/transfer/las_vegas_pm25_2018_2019.csv.gz   # US EPA monitors, Clark County, Nevada
+    sha256: 497604cb019e0f4c85d9ebecf6970042a09fe7b3fab67dd733cb468a8de6cf38
+    evaluation_start: "2019-02-01 00:00"   # after the 2018 calibration year and the 30-day baseline
+    seeds: 30                     # as for Beijing
   smoke:                          # tiny seeded slice for CI: same code path, minutes not hours
     seeds: 1
     sensitivity_seeds: 1
     threshold_scales: [1.0, 2.0]
     ewma_lambdas: [0.05]
     ablation: [full, no_trust_substitution]
-    design_candidates: [ewma8_cusum30, ewma6]
+    design_candidates: [ewma6, ratio_track_l10_q7]
 
 api:                            # airtwin serve: the live twin behind the web frontend
   host: 0.0.0.0                 # listen on every interface inside the container
