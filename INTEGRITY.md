@@ -6,7 +6,7 @@ Nothing can stop the author from adding new commits to this repository. What the
 
 ## 1. Signed commits and tags
 
-Every commit and every release tag on `main` is signed with the author's SSH signing key. On GitHub, each commit shows a green **Verified** badge, and vigilant mode is on, so an unsigned commit pushed under the author's name is flagged as **Unverified**.
+Every commit the author writes and every release tag is signed with the author's SSH signing key. The only other commits on `main` are the merge commits of pull requests, which GitHub creates and signs with its own key. On GitHub, each commit shows a green **Verified** badge, and vigilant mode is on, so an unsigned commit pushed under the author's name is flagged as **Unverified**.
 
 Check signatures locally against the public keys GitHub publishes for the author:
 
@@ -17,11 +17,15 @@ git -c gpg.ssh.allowedSignersFile=allowed_signers log --show-signature
 git -c gpg.ssh.allowedSignersFile=allowed_signers tag -v v3.0.0
 ```
 
-Each commit must print `Good "git" signature`.
+Each commit by the author must print `Good "git" signature`. A pull-request merge commit (committer `GitHub`) prints GitHub's signature instead; its two parents are signed commits by the author.
 
 ## 2. Protected `main` branch
 
-A branch ruleset on `main` blocks force pushes and deletion, requires signed commits, requires linear history and requires the CI check to pass. The bypass list is empty, so the rules apply to the author as well.
+A branch ruleset on `main` blocks force pushes and deletion, requires signed commits and accepts changes only through pull requests, on which CI runs. The bypass list is empty, so the rules apply to the author as well. Anyone can read the rules that apply:
+
+```bash
+curl -s https://api.github.com/repos/the-sudipta/SelfHeal-AirTwin-V2/rules/branches/main
+```
 
 ## 3. History is never rewritten
 
@@ -35,7 +39,7 @@ This repository uses SHA-256 object names. Its first 103 commits are the history
 
 ## 4. Pinned CI
 
-CI runs on every push. Every GitHub Action is pinned to a full commit SHA, so a moved tag upstream cannot silently change what runs.
+CI runs on every push to `main` and on every pull request into it. Every GitHub Action is pinned to a full commit SHA, so a moved tag upstream cannot silently change what runs.
 
 ## 5. Data checksums
 
