@@ -14,6 +14,8 @@ figures do not repeat each other:
 9. ``fig9_fixed_vs_realtime``: a fixed against a real-time reference model;
 10. ``fig10_transfer``: error left by each method in Beijing and, unchanged, in Las Vegas.
 
+The paper uses figures 1, 2, 3, 4, 6, 8 and 10; figures 5, 7 and 9 are supplementary material.
+
 The figures carry no titles or explanations: those belong in the caption. They carry axis
 labels with units, legends, panel letters and the value of every bar or point. Our method is
 the same blue everywhere; colours follow the Okabe-Ito colour-blind-safe palette. PNG
