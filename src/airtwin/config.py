@@ -99,6 +99,7 @@ class TargetSpec:
 
 
 DRIFT_METHODS = ("both", "ewma", "cusum")
+FIT_MODELS = ("linear", "ratio")
 
 
 @dataclass(frozen=True)
@@ -133,6 +134,9 @@ class HealSettings:
     min_effect: float
     min_improvement: float
     enabled: bool = True  # False: detect only, publish raw values (ablation)
+    fit_model: str = "linear"  # "ratio": gain only, fitted through zero
+    track: bool = False  # True: after healing, follow the gain every hour (Kalman filter)
+    track_q: float = 1.0e-5  # how fast the tracked gain may change per hour
 
 
 @dataclass(frozen=True)
@@ -206,8 +210,18 @@ class OnlineSettings:
 
 
 @dataclass(frozen=True)
+class TransferSettings:
+    """The transfer test: the unchanged twin on a sensor network in another country."""
+
+    file: Path  # the network in long layout (timestamp, site, variable), kept in the repository
+    sha256: str  # checksum of that file; the test refuses a file that does not match
+    evaluation_start: datetime  # after its calibration year and the 30-day baseline
+    seeds: int  # repetitions per drift type
+
+
+@dataclass(frozen=True)
 class DesignCandidate:
-    """One detector setting tried in the design study."""
+    """One setting of the detector and the healer tried in the design study."""
 
     name: str
     method: str
@@ -215,6 +229,10 @@ class DesignCandidate:
     cusum_h: float
     confirm_hours: int
     smooth_hours: int
+    ewma_lambda: float
+    fit_model: str
+    track: bool
+    track_q: float
 
 
 @dataclass(frozen=True)
@@ -279,6 +297,7 @@ class ExperimentConfig:
     smoke: SmokeSettings
     design: DesignSettings
     online: OnlineSettings
+    transfer: TransferSettings | None = None
 
 
 @dataclass(frozen=True)
@@ -471,6 +490,9 @@ def _parse_heal(raw: Mapping[str, Any]) -> HealSettings:
     min_pairs = _positive_int(raw, "min_pairs", where)
     if min_pairs > fit_hours:
         raise ConfigError(f"{where}.min_pairs cannot exceed fit_hours")
+    fit_model = _require(raw, "fit_model", str, where)
+    if fit_model not in FIT_MODELS:
+        raise ConfigError(f"{where}.fit_model must be one of {FIT_MODELS}, got {fit_model!r}")
     return HealSettings(
         fit_hours=fit_hours,
         min_pairs=min_pairs,
@@ -483,6 +505,9 @@ def _parse_heal(raw: Mapping[str, Any]) -> HealSettings:
         min_effect=_fraction(raw, "min_effect", where),
         min_improvement=_fraction(raw, "min_improvement", where),
         enabled=_require(raw, "enabled", bool, where),
+        fit_model=fit_model,
+        track=_require(raw, "track", bool, where),
+        track_q=_positive_float(raw, "track_q", where),
     )
 
 
@@ -644,6 +669,19 @@ def _parse_experiments(raw: Mapping[str, Any], root: Path) -> ExperimentConfig:
         smoke=smoke,
         design=design,
         online=_parse_online(_require(raw, "online", dict, where), f"{where}.online"),
+        transfer=_parse_transfer(raw["transfer"], root, f"{where}.transfer")
+        if "transfer" in raw
+        else None,
+    )
+
+
+def _parse_transfer(raw: Mapping[str, Any], root: Path, where: str) -> TransferSettings:
+    """Build the transfer test; the network file is resolved against the project root."""
+    return TransferSettings(
+        file=root / _require(raw, "file", str, where),
+        sha256=_require(raw, "sha256", str, where),
+        evaluation_start=_date(raw, "evaluation_start", where),
+        seeds=_positive_int(raw, "seeds", where),
     )
 
 
@@ -669,24 +707,38 @@ def _parse_online(raw: Mapping[str, Any], where: str) -> OnlineSettings:
 
 
 def _parse_design(raw: Mapping[str, Any], where: str) -> DesignSettings:
-    """Build the design study; each candidate is [method, ewma_limit, cusum_h, confirm, smooth]."""
+    """Build the design study; each candidate names every detector and healer setting it uses."""
     start, end = _date(raw, "start", where), _date(raw, "end", where)
     if not start < end:
         raise ConfigError(f"{where}.start must be before {where}.end")
     table = _require(raw, "candidates", dict, where)
     candidates = []
     for name, values in table.items():
-        if not (isinstance(values, list) and len(values) == 5):
-            raise ConfigError(f"{where}.candidates.{name} must be a list of five values")
-        method, ewma_limit, cusum_h, confirm, smooth = values
+        here = f"{where}.candidates.{name}"
+        if not isinstance(values, dict):
+            raise ConfigError(f"{here} must be a mapping of settings")
+        method = _require(values, "method", str, here)
         if method not in DRIFT_METHODS:
-            raise ConfigError(f"{where}.candidates.{name}: method must be one of {DRIFT_METHODS}")
-        if not all(isinstance(v, int | float) and v > 0 for v in (ewma_limit, cusum_h)):
-            raise ConfigError(f"{where}.candidates.{name}: limits must be positive numbers")
-        if not all(isinstance(v, int) and v > 0 for v in (confirm, smooth)):
-            raise ConfigError(f"{where}.candidates.{name}: hours must be positive whole numbers")
+            raise ConfigError(f"{here}: method must be one of {DRIFT_METHODS}")
+        fit_model = _require(values, "fit", str, here)
+        if fit_model not in FIT_MODELS:
+            raise ConfigError(f"{here}: fit must be one of {FIT_MODELS}")
+        ewma_lambda = _positive_float(values, "lambda", here)
+        if ewma_lambda > 1:
+            raise ConfigError(f"{here}: lambda must be in (0, 1]")
         candidates.append(
-            DesignCandidate(str(name), method, float(ewma_limit), float(cusum_h), confirm, smooth)
+            DesignCandidate(
+                name=str(name),
+                method=method,
+                ewma_limit=_positive_float(values, "limit", here),
+                cusum_h=_positive_float(values, "cusum", here),
+                confirm_hours=_positive_int(values, "confirm", here),
+                smooth_hours=_positive_int(values, "smooth", here),
+                ewma_lambda=ewma_lambda,
+                fit_model=fit_model,
+                track=_require(values, "track", bool, here),
+                track_q=_positive_float(values, "q", here),
+            )
         )
     if not candidates:
         raise ConfigError(f"{where}.candidates must not be empty")

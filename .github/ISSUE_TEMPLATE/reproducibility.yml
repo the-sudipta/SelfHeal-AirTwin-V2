@@ -6,7 +6,7 @@ body:
     id: version
     attributes:
       label: Release and image digest
-      description: For example v2.0.0 and ghcr.io/the-sudipta/selfheal-airtwin-v2@sha256:...
+      description: For example v3.0.0 and ghcr.io/the-sudipta/selfheal-airtwin-v2@sha256:...
     validations:
       required: true
   - type: textarea

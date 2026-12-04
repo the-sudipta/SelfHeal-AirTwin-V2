@@ -20,7 +20,7 @@ from airtwin.config import STREAM_BACKENDS, Config, ConfigError, load_config
 from airtwin.data import beijing_loader, uci_loader
 from airtwin.data.datasets import BEIJING_KEY, UCI_KEY, load_long
 from airtwin.data.download import ChecksumError, download_all, verify_all
-from airtwin.experiments import design, online, report, runner
+from airtwin.experiments import design, online, report, runner, transfer
 from airtwin.experiments.verify import MAX_REPORTED, sha256sums, verify_results
 from airtwin.stream import create_stream
 from airtwin.stream.interface import StreamError, StreamSource
@@ -209,6 +209,8 @@ def _reproduce(cfg: Config, args: argparse.Namespace) -> int:
     online_summary, online_example = online.run_online(cfg)
     tables["tables/online_vs_fixed.csv"] = online_summary
     tables["tables/online_example.csv"] = online_example
+    if cfg.experiments.transfer is not None:  # the unchanged twin on a network in another country
+        tables.update(transfer.run_transfer(cfg, args.smoke))
     written = runner.write_tables(output, tables)
     replay = next((r.replay for r in results if r.replay), None)
     if replay is not None:
@@ -236,6 +238,23 @@ def _reproduce(cfg: Config, args: argparse.Namespace) -> int:
         print(f"reference tables written to {reference}")
         return 0
     return _verify(cfg, args)
+
+
+def _transfer(cfg: Config, args: argparse.Namespace) -> int:
+    """Run only the transfer test: the unchanged twin on the network in experiments.transfer.
+
+    To try the twin on another city, point ``experiments.transfer`` (file, SHA-256, evaluation
+    start) in a copy of the configuration at an hourly CSV with the columns timestamp (UTC),
+    site and pm25, and run ``airtwin --config my.yaml transfer``.
+    """
+    output, _ = _result_dirs(cfg, args.smoke)
+    tables = transfer.run_transfer(cfg, args.smoke)
+    for path in runner.write_tables(output, tables):
+        print(f"transfer: wrote {path}")
+    methods = tables["tables/transfer_methods.csv"]
+    every = methods[methods.sensors == "all"]
+    print(every.pivot(index="kind", columns="method", values="rmse_mean").round(2).to_string())
+    return 0
 
 
 def _add_experiment_args(parser: argparse.ArgumentParser) -> None:
@@ -292,6 +311,11 @@ COMMANDS: dict[str, tuple[str, Handler, Callable[[argparse.ArgumentParser], None
         "rerun every experiment, write tables, figures and checksums, then verify",
         _reproduce,
         _add_reproduce_args,
+    ),
+    "transfer": (
+        "run only the transfer test: the unchanged twin on another city's network",
+        _transfer,
+        _add_experiment_args,
     ),
     "verify": (
         "compare regenerated tables with the reference and check dataset checksums",

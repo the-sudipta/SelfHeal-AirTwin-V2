@@ -6,6 +6,15 @@ value stands in for the true value, so each sensor keeps a rolling window of
 window with a robust two-pass least-squares fit (pairs far from the first fit are dropped),
 then refits at a fixed interval while the correction is active, so a drift that keeps growing
 stays corrected. The published value is ``(raw - offset) / gain``.
+
+Two choices in the configuration:
+
+* ``fit_model``: ``linear`` fits offset and gain; ``ratio`` fits a gain through zero (total raw
+  over total expected). The errors of the expected value pull a fitted slope towards 1
+  ("regression dilution"); in sums they average out, so the ratio gain is not pulled.
+* ``track`` (detect, then track): after healing, a one-number Kalman filter follows the gain
+  every hour, starting from the fitted gain. Only a sensor with confirmed drift is tracked;
+  healthy sensors are never touched.
 """
 
 from __future__ import annotations
@@ -46,16 +55,18 @@ def fit_correction(
 ) -> FitResult | None:
     """Fit ``raw = gain * expected + offset`` robustly; None if too few usable pairs.
 
-    A gain needs a range of concentrations, which a day or two rarely gives, so it is fitted only
-    with at least ``gain_min_pairs`` pairs (and ``fit_gain`` true); otherwise, or when the
-    expected values do not vary, only an offset is fitted (gain 1). The gain is clipped to the
-    configured bounds.
+    A fitted slope needs a range of concentrations, which a day or two rarely gives, so the
+    ``linear`` model fits a gain only with at least ``gain_min_pairs`` pairs (and ``fit_gain``
+    true); otherwise, or when the expected values do not vary, only an offset is fitted (gain 1).
+    The ``ratio`` model needs no range (it divides two totals), so it fits its gain from
+    ``min_pairs`` on. The gain is clipped to the configured bounds.
     """
     usable = ~(np.isnan(expected) | np.isnan(raw))
     x, y = expected[usable], raw[usable]
     if len(x) < settings.min_pairs:
         return None
-    with_gain = settings.fit_gain and len(x) >= settings.gain_min_pairs
+    enough = settings.fit_model == "ratio" or len(x) >= settings.gain_min_pairs
+    with_gain = settings.fit_gain and enough
     gain, offset = _linear_fit(x, y, settings, with_gain)
     residual = y - (gain * x + offset)
     spread = MAD_TO_SIGMA * float(np.median(np.abs(residual - np.median(residual))))
@@ -72,6 +83,10 @@ def _linear_fit(
 ) -> tuple[float, float]:
     """Least-squares gain and offset (centred, numerically stable), or a median offset only."""
     mean_x, mean_y = float(np.mean(x)), float(np.mean(y))
+    if with_gain and settings.fit_model == "ratio" and mean_x > 0:
+        # gain through zero: total raw / total expected. The errors of the expected value
+        # average out in the sums, so the gain is not pulled towards 1 (regression dilution)
+        return float(np.clip(mean_y / mean_x, settings.min_gain, settings.max_gain)), 0.0
     var_x = float(np.mean((x - mean_x) ** 2))
     if with_gain and var_x > 0:
         slope = float(np.mean((x - mean_x) * (y - mean_y))) / var_x
@@ -91,6 +106,8 @@ class SelfHealer:
         self.correction: Correction = IDENTITY
         self.active = False
         self._hours_since_fit = 0
+        self._gain_var = 0.0  # tracking: how unsure the tracked gain is (Kalman variance)
+        self._noise_var = 0.0  # tracking: how noisy one hour's reading is around the fit
 
     def observe(self, raw: float, expected: float) -> None:
         """Remember one hour's pair; called every hour, healthy or not."""
@@ -98,6 +115,25 @@ class SelfHealer:
         self._expected.append(expected)
         if self.active:
             self._hours_since_fit += 1
+            if self._s.track:
+                self._track(raw, expected)
+
+    def _track(self, raw: float, expected: float) -> None:
+        """One Kalman step: nudge the gain towards what this hour's reading says.
+
+        Model: ``raw - offset = gain * expected + noise``. The gain may wander a little each
+        hour (``track_q``); a reading pulls it by an amount that depends on how sure we are
+        of the gain compared with how noisy one reading is.
+        """
+        self._gain_var += self._s.track_q
+        if not (math.isfinite(raw) and math.isfinite(expected)) or expected <= 0:
+            return
+        gain = self.correction.gain
+        pull = self._gain_var * expected / (expected**2 * self._gain_var + self._noise_var)
+        gain += pull * (raw - self.correction.offset - gain * expected)
+        self._gain_var *= 1 - pull * expected
+        gain = float(np.clip(gain, self._s.min_gain, self._s.max_gain))
+        self.correction = Correction(offset=self.correction.offset, gain=gain)
 
     def _window(self, window: int | None) -> tuple[np.ndarray, np.ndarray]:
         """The last ``window`` (expected, raw) pairs, or all kept pairs if None."""
@@ -124,9 +160,21 @@ class SelfHealer:
         return Proposal(result.correction, effect, improvement, result.pairs)
 
     def accept(self, correction: Correction) -> None:
-        """Publish a correction from now on."""
+        """Publish a correction from now on (and start tracking its gain, if enabled)."""
         self.correction = correction
         self.active = True
+        self._hours_since_fit = 0
+        # tracking starts from the fit: the noise is the spread of the pairs around the fitted
+        # line, and the gain is as unsure as a least-squares slope (noise / sum of x squared)
+        expected, raw = self._window(None)
+        misfit = raw - (correction.gain * expected + correction.offset)
+        usable = np.isfinite(misfit)
+        self._noise_var = max(float(np.var(misfit[usable])) if usable.any() else 0.0, 1e-9)
+        spread = float(np.sum(expected[usable] ** 2)) if usable.any() else 0.0
+        self._gain_var = self._noise_var / spread if spread > 0 else self._s.track_q
+
+    def checked(self) -> None:
+        """A tracked correction was reviewed: wait a full interval before the next review."""
         self._hours_since_fit = 0
 
     def deactivate(self) -> None:

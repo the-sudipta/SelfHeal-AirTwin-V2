@@ -1,4 +1,4 @@
-"""The nine figures of the paper and the slides.
+"""The ten figures of the paper and the slides.
 
 Each figure shows one part of the result, with a different measure where it helps, so the
 figures do not repeat each other:
@@ -11,7 +11,8 @@ figures do not repeat each other:
 6. ``fig6_ablation``: share of correct hours with one part of the twin removed;
 7. ``fig7_forecast``: forecast against actual sensor error 30 days later;
 8. ``fig8_real_drift``: R² against the reference analyzer on real drift (UCI);
-9. ``fig9_fixed_vs_realtime``: a fixed against a real-time reference model.
+9. ``fig9_fixed_vs_realtime``: a fixed against a real-time reference model;
+10. ``fig10_transfer``: error left by each method in Beijing and, unchanged, in Las Vegas.
 
 The figures carry no titles or explanations: those belong in the caption. They carry axis
 labels with units, legends, panel letters and the value of every bar or point. Our method is
@@ -188,7 +189,7 @@ def fig1_workflow(figures: Path) -> list[Path]:
     steps = [
         ("1  Expected value\nLightGBM, from neighbours", 0.70),
         ("2  Drift detector\nEWMA drift score", 0.51),
-        ("3  Self-healer\ngain + offset correction", 0.32),
+        ("3  Self-healer\nratio gain, tracked hourly", 0.32),
         ("4  Trust substitution\nexpected value while unsure", 0.13),
     ]
     for text, y in steps:
@@ -483,6 +484,8 @@ PARTS = (
     ("full", "Complete SelfHeal-AirTwin"),
     ("no_neighbours", "Without neighbouring sensors"),
     ("no_self_healing", "Without self-healing"),
+    ("no_tracking", "Without hourly tracking"),
+    ("linear_fit", "Slope fit instead of ratio"),
     ("no_trust_substitution", "Without trust substitution"),
     ("no_weather", "Without weather inputs"),
 )
@@ -716,6 +719,48 @@ def fig9_fixed_vs_realtime(
     return _save(fig, figures, "fig9_fixed_vs_realtime")
 
 
+# Figure 10: the same twin in another country ---------------------------------------------------
+def _error_left(methods: pd.DataFrame) -> list[float]:
+    """RMSE over all sensors of each method, as % of the RMSE with no correction (mean of kinds)."""
+    part = methods[methods.sensors == "all"]
+    rmse = {m: float(part[part.method == m].rmse_mean.mean()) for m in METHODS}
+    return [100 * rmse[m] / rmse["raw"] for m in METHODS]
+
+
+def fig10_transfer(beijing: pd.DataFrame, transfer: pd.DataFrame, figures: Path) -> list[Path]:
+    """Error each method leaves, relative to no correction, in Beijing and in Las Vegas."""
+    cities = [
+        (beijing, "Beijing, China (settings chosen here)", BLUE, None),
+        (transfer, "Las Vegas, USA (settings unchanged)", SKY, "///"),
+    ]
+    fig, ax = plt.subplots(figsize=(12, 5.6))
+    xs = np.arange(len(METHODS))
+    width = 0.38
+    top = 100.0
+    for i, (methods, label, colour, hatch) in enumerate(cities):
+        values = _error_left(methods)
+        top = max(top, *values)
+        bars = ax.bar(
+            xs + (i - 0.5) * width,
+            values,
+            width,
+            color=colour,
+            hatch=hatch,
+            edgecolor="black",
+            linewidth=0.6,
+            label=label,
+            zorder=2,
+        )
+        ax.bar_label(bars, labels=[f"{v:.0f}" for v in values], padding=2, **VALUE)
+    ax.axhline(100, color=DARK, linewidth=0.9, linestyle=":")
+    ax.set_xticks(xs, [NAMES[m] for m in METHODS])
+    _ours_tick(ax)
+    ax.set_ylim(0, top * 1.15)
+    ax.set_ylabel("Error of published values\n(% of the error with no correction)")
+    ax.legend(loc="upper center", ncol=2, bbox_to_anchor=(0.5, 1.1))
+    return _save(fig, figures, "fig10_transfer")
+
+
 def _table(tables: Path, name: str) -> pd.DataFrame | None:
     """A result table, or None when it is missing or empty."""
     path = tables / name
@@ -726,7 +771,7 @@ def _table(tables: Path, name: str) -> pd.DataFrame | None:
 
 
 def make_figures(results: Path, ramp_hours: int = 1440, exp_rate: float = 4.0) -> list[Path]:
-    """Draw the nine figures from the tables in ``results`` into ``results/figures``.
+    """Draw the ten figures from the tables in ``results`` into ``results/figures``.
 
     ``ramp_hours`` and ``exp_rate`` are the drift-injection settings, used to draw the drift
     shapes of figure 4.
@@ -749,4 +794,6 @@ def make_figures(results: Path, ramp_hours: int = 1440, exp_rate: float = 4.0) -
         written += fig8_real_drift(uci, figures)
     if (online := _table(tables, "online_vs_fixed.csv")) is not None:
         written += fig9_fixed_vs_realtime(online, _table(tables, "online_example.csv"), figures)
+    if methods is not None and (transfer := _table(tables, "transfer_methods.csv")) is not None:
+        written += fig10_transfer(methods, transfer, figures)
     return written

@@ -8,6 +8,9 @@ the full system on the same injected drifts:
 * ``with_cusum`` / ``cusum_only`` — the alternative detectors tested at design time: EWMA plus
   CUSUM (alarm when either fires), or CUSUM instead of EWMA;
 * ``no_self_healing`` — drift is detected but raw values are published;
+* ``no_tracking`` — after healing, the correction is refitted once a day instead of being
+  followed every hour;
+* ``linear_fit`` — the correction is fitted as offset plus gain (a slope) instead of a ratio;
 * ``no_trust_substitution`` — a faulty sensor keeps feeding its raw reading to neighbours.
 """
 
@@ -25,6 +28,8 @@ VARIANTS = (
     "with_cusum",
     "cusum_only",
     "no_self_healing",
+    "no_tracking",
+    "linear_fit",
     "no_trust_substitution",
 )
 
@@ -45,6 +50,10 @@ def apply_variant(
         return replace(twin, drift=replace(twin.drift, method="cusum")), target
     if variant == "no_self_healing":
         return replace(twin, heal=replace(twin.heal, enabled=False)), target
+    if variant == "no_tracking":
+        return replace(twin, heal=replace(twin.heal, track=False)), target
+    if variant == "linear_fit":
+        return replace(twin, heal=replace(twin.heal, fit_model="linear")), target
     if variant == "no_trust_substitution":
         return replace(twin, trust_substitution=False), target
     raise ValueError(f"unknown ablation variant {variant!r}")

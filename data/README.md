@@ -1,10 +1,11 @@
 # Data
 
-Pinned checksums and provenance of the two public datasets. The data files themselves are never committed; they are downloaded and verified by `airtwin download` (and at image build time).
+Pinned checksums and provenance of the two public datasets, and the small transfer network. The two UCI datasets are never committed; they are downloaded and verified by `airtwin download` (and at image build time).
 
 | File | What it does |
 |---|---|
 | `checksums.sha256` | SHA-256 of each archive exactly as served by UCI; any mismatch stops the program |
+| `transfer/` | The transfer network: hourly PM2.5 of seven US EPA monitors in Las Vegas (Clark County, Nevada), 2018–2019, cut once from the public EPA files and kept here with its own SHA-256 (see its README) |
 | `raw/` *(ignored)* | Original archives, never modified |
 | `processed/` *(ignored)* | Cleaned CSV files written by `airtwin prepare` |
 
@@ -14,6 +15,7 @@ Pinned checksums and provenance of the two public datasets. The data files thems
 |---|---|---|---|
 | `uci_air_quality` | [UCI Air Quality (id 360)](https://archive.ics.uci.edu/dataset/360/air+quality) | Hourly responses of 5 low-cost metal-oxide sensors and a co-located certified reference analyzer (CO, NMHC, C6H6, NOx, NO2), plus temperature and humidity, in an Italian city, March 2004 – April 2005. Missing values are tagged `-200`. | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | `beijing_multisite` | [UCI Beijing Multi-Site Air Quality (id 501)](https://archive.ics.uci.edu/dataset/501/beijing+multi+site+air+quality+data) | Hourly PM2.5, PM10, SO2, NO2, CO, O3 and weather at 12 Beijing monitoring sites, March 2013 – February 2017. Missing values are `NA`. | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| transfer network | [US EPA Air Quality System, pre-generated hourly files](https://aqs.epa.gov/aqsweb/airdata/download_files.html) | Hourly PM2.5 (FRM/FEM, parameter 88101) of the seven Clark County monitors with at least 85 % of hours, 2018–2019, in UTC. Used only to test the unchanged twin in another country. | US government work, public domain |
 
 Notes from the files themselves:
 

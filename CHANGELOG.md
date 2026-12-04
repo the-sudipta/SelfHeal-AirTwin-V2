@@ -2,6 +2,40 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/).
 
+## [3.0.0] - 2026-12-04
+
+A better correction after the alarm, chosen by the same design study, and a test of the unchanged twin in another country.
+
+### Changed (results change: major version)
+
+- The self-healer estimates the gain as `mean(raw) / mean(expected)` on the pairs since the drift began (`twin.heal.fit_model: ratio`). A least-squares slope is pulled towards 1 when the expected value is noisy (regression dilution), so it under-corrected; the ratio is not. The old fit stays as the ablation variant `linear_fit`.
+- After a correction is accepted, a one-number Kalman filter follows the gain every hour (`twin.heal.track: true`, `track_q: 1.0e-7`). It starts from the fit's own uncertainty, so a drift that keeps growing stays corrected. The daily refit becomes a review that only checks the tracked drift is still large enough; otherwise the correction is retired. Without tracking is the ablation variant `no_tracking`.
+- EWMA smoothing factor 0.10 (`twin.drift.ewma_lambda`).
+- These three settings were chosen on Beijing year 2 only, with the rule fixed in v2.0.0 (highest F1 among settings that catch at least 85 % of drifts). Years 3–4 and the US network were not used to choose anything.
+
+### Added
+
+- Eleven more design candidates (fit model, tracking, its speed, EWMA smoothing); each candidate is now a small mapping in `experiments.design.candidates`. 25 candidates, 750 runs.
+- `airtwin.experiments.transfer` and `airtwin transfer`: the twin, every setting unchanged, on hourly PM2.5 of seven US EPA monitors in Las Vegas, Nevada (2018 trains the models, January 2019 is the baseline, February–December 2019 is scored), with the same injected drifts as Beijing, 30 seeds per drift type. `reproduce` writes `tables/transfer_methods.csv` and `tables/transfer_detection.csv`. Weather is not used there.
+- `airtwin.data.transfer_network`: how the network was cut from the public EPA files; the small result is kept in `data/transfer/` with its own SHA-256, because EPA rebuilds its files.
+- `fig10_transfer`: the error each method leaves, as a share of the error with no correction, in Beijing and in Las Vegas.
+- The README results block shows the transfer test; README section "Use it on your own city".
+- Tests for the ratio fit, hourly tracking, the review and retirement of a tracked correction, the transfer test, the transfer command and the new figure.
+
+### Results
+
+Full run: years 3–4, 400 runs; design study, year 2, 750 runs; transfer test, 90 runs.
+
+- Design study (year 2): the selected setting catches 90 % of drifts with F1 0.59 and 0.037 false alarms per 1,000 sensor-hours; the published values of drifting sensors are correct in 90 % of hours (the best v2.0.0 setting under the same rule: F1 0.50, 74 %).
+- Beijing PM2.5, years 3–4: recall 0.86–0.92, precision 0.34–0.39, F1 0.48–0.55, false alarms 0.022–0.026 per 1,000 sensor-hours; median delay 653 h step, 1,727 h linear, 2,402 h exponential.
+- RMSE of published values over all sensors 3.8–4.6 µg/m³ (raw 7.2–7.7, Kalman gain tracking 12.5–12.8); hours with a correct value 98.1–98.8 % (raw 90.1–90.5, Kalman 95.9–96.3); R² 0.990–0.994 (Kalman 0.971–0.972). The twin is now the best of all methods on all three measures over all sensors, and significantly better than every baseline in every drift type (paired Wilcoxon, p < 0.001).
+- Drifting sensors: RMSE 12.7–14.5 µg/m³ against 13.2–13.4 for Kalman gain tracking; the difference is not significant (p = 0.19–0.72). Kalman still has more correct hours there (94.6–96.0 % against 88.7–91.9 %), but it runs on every sensor all the time and costs healthy sensors 12.6–13.1 µg/m³ of error, where the twin adds 1.8–2.3.
+- Ablation: without hourly tracking the drifting sensors' RMSE rises from 11.7 to 19.7 µg/m³ and with the old slope fit to 17.3 (both p < 0.001); without weather the twin is as good (no significant difference), which is why weather is not needed on the transfer network.
+- What-if error at 30 days 0.09–0.12 (trend rule 0.12–0.15).
+- UCI Air Quality is unchanged: NO₂ 39.3 against 59.1 for one-time calibration (R² 0.37 against −0.43); NOx worse than the baselines (212.4 against 186.9); CO 1.13, equal to one-time calibration.
+- Transfer test, Las Vegas (USA, every setting unchanged, 90 runs): the air is about twelve times cleaner than in Beijing (mean PM2.5 6.7 µg/m³), so a 20–50 % drift is only 1–3 µg/m³. The twin still catches 49–59 % of drifts, with precision 0.46–0.56 and 0.024–0.031 false alarms per 1,000 sensor-hours, but later (median 3,675–3,922 h). Over all sensors its RMSE (1.11–1.20 µg/m³) is the lowest of the four correction methods (Kalman gain tracking 1.30–1.40, one-time calibration 1.78–1.87, rolling recalibration 1.89–1.98), but about 15 % above leaving the data uncorrected (0.93–1.07): on the drifting sensors it removes 12–17 % of the error (Kalman 45–50 %), and its corrections of healthy sensors add about 0.5 µg/m³. This is reported as measured; nothing was retuned on this network.
+- `verify`: PASS on the full and the smoke set (16 tables each); 179 tests pass. Throughput about 14,000 readings per second on the memory backend (machine-dependent).
+
 ## [2.0.0] - 2026-12-03
 
 The detector chosen by a reproducible design study on held-out data. Development moves to this repository, SelfHeal-AirTwin-V2; v1.0.0 stays archived in the original repository and on Zenodo.

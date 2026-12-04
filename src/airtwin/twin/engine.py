@@ -8,7 +8,8 @@ Each hourly tick passes through the same cycle for every sensor:
 3. **Drift detection** — the detector watches the residual of the *corrected* value, so a
    working correction looks healthy and a growing drift is noticed again.
 4. **Healing** — on confirmed drift the healer fits a correction and the detector is reset;
-   while a correction is active it is refitted at a fixed interval.
+   while a correction is active it is refitted at a fixed interval or, with ``track``, its
+   gain is followed every hour and only reviewed at that interval (detect, then track).
 5. **Feedback** — on request, the maintenance list ranks the sensors to recalibrate, and the
    what-if projection extends each sensor's error trend; marking a sensor recalibrated clears
    its correction (the virtual-to-physical loop).
@@ -201,11 +202,24 @@ class TwinEngine:
     def _refit(self, key: SensorKey, now: datetime) -> list[TwinEvent]:
         """Update an active correction, or retire it once the shift has gone."""
         healer = self._healers[key]
+        if self._cfg.heal.track:
+            # the gain follows the sensor every hour; the review checks the drift is still there
+            rel = relative_effect(healer.correction, healer.typical_level())
+            if abs(rel) >= self._cfg.heal.min_effect:
+                healer.checked()
+                self._record_fit(key, now, healer.correction)
+                return [TwinEvent(now, EventKind.REFIT, key, f"correction tracked, {rel:+.1%}")]
+            return self._retire(key, now)
         proposal = healer.propose(self._fit_window(key, now))
         if proposal is not None and self._convincing(proposal, 0):
             healer.accept(proposal.correction)
             rel = self._record_fit(key, now, proposal.correction)
             return [TwinEvent(now, EventKind.REFIT, key, f"correction updated, {rel:+.1%}")]
+        return self._retire(key, now)
+
+    def _retire(self, key: SensorKey, now: datetime) -> list[TwinEvent]:
+        """The shift has gone: stop correcting and watch the sensor afresh."""
+        healer = self._healers[key]
         healer.deactivate()
         self._detectors.reset(key, forget_window=True)
         self._onsets.pop(key, None)

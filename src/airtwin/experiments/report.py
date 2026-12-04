@@ -111,12 +111,51 @@ def results_markdown(results: Path) -> str:
             f"{_fmt(row.rmse_healthy_selfheal_mean, 1)} | "
             f"{_fmt(row.rmse_all_selfheal_mean, 1)} |"
         )
+    lines += _transfer_markdown(tables, order)
     lines += [
         "",
         "All numbers are produced by `airtwin reproduce`; statistics, figures and the "
         "full tables are listed in [results/README.md](results/README.md).",
     ]
     return "\n".join(lines)
+
+
+def _transfer_markdown(tables: Path, order: list[str]) -> list[str]:
+    """Two README tables for the transfer test (the twin unchanged on the US network)."""
+    if not (tables / "transfer_methods.csv").exists():
+        return []  # the transfer section is optional in the configuration
+    methods = pd.read_csv(tables / "transfer_methods.csv")
+    det = pd.read_csv(tables / "transfer_detection.csv")
+    lines = [
+        "",
+        "### Transfer test, Las Vegas PM2.5 (USA, every setting unchanged): detection",
+        "",
+        "| Drift | Runs | Recall | Precision | False alarms / 1,000 h | Median delay (h) |",
+        "|---|---|---|---|---|---|",
+    ]
+    for _, row in det.iterrows():
+        lines.append(
+            f"| {row.kind} | {int(row.runs)} | {_fmt(row.recall_mean)} | "
+            f"{_fmt(row.precision_mean)} | {_fmt(row.false_alarms_per_1000h_mean)} | "
+            f"{_fmt(row.median_delay_h_mean, 0)} |"
+        )
+    lines += [
+        "",
+        "### Transfer test, Las Vegas PM2.5: RMSE of published values, all sensors "
+        "(µg/m³, mean [95% CI])",
+        "",
+        "| Drift | " + " | ".join(METHOD_LABELS[m] for m in order) + " |",
+        "|---|" + "---|" * len(order),
+    ]
+    for kind, part in methods[methods.sensors == "all"].groupby("kind", sort=True):
+        cells = []
+        for m in order:
+            r = part[part.method == m].iloc[0]
+            cells.append(
+                f"{_fmt(r.rmse_mean, 2)} [{_fmt(r.rmse_ci_low, 2)}, {_fmt(r.rmse_ci_high, 2)}]"
+            )
+        lines.append(f"| {kind} | " + " | ".join(cells) + " |")
+    return lines
 
 
 def update_readme(readme: Path, block: str) -> None:

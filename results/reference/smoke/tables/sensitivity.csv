@@ -1,4 +1,4 @@
 value,precision_mean,precision_ci_low,precision_ci_high,recall_mean,recall_ci_low,recall_ci_high,f1_mean,f1_ci_low,f1_ci_high,false_alarms_per_1000h_mean,false_alarms_per_1000h_ci_low,false_alarms_per_1000h_ci_high,median_delay_h_mean,median_delay_h_ci_low,median_delay_h_ci_high,rmse_drifted_selfheal_mean,rmse_drifted_selfheal_ci_low,rmse_drifted_selfheal_ci_high,runs,parameter
-1,0.1428571429,,,0.6666666667,,,0.2352941176,,,0.05700279314,,,224,,,23.22759594,,,1,threshold_scale
-2,0.6666666667,,,0.6666666667,,,0.6666666667,,,0.004750232761,,,1487.5,,,26.7480264,,,1,threshold_scale
-0.05,0.1428571429,,,0.6666666667,,,0.2352941176,,,0.05700279314,,,224,,,23.22759594,,,1,ewma_lambda
+1,0.3,,,1,,,0.4615384615,,,0.03325162933,,,362,,,12.75011615,,,1,threshold_scale
+2,0.6666666667,,,0.6666666667,,,0.6666666667,,,0.004750232761,,,2034.5,,,20.28181491,,,1,threshold_scale
+0.05,0.08333333333,,,0.3333333333,,,0.1333333333,,,0.05225256038,,,243,,,12.94852597,,,1,ewma_lambda
