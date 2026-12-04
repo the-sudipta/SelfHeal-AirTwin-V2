@@ -78,7 +78,7 @@ The attestation names the workflow, the commit and the tag that built the image,
 
 ## 8. Independent archives
 
-This release, v3.0.0, is archived on Zenodo as `SelfHeal-AirTwin-V2-3.0.0.zip`: the `git archive` of the signed tag `v3.0.0`. Its SHA-256 is in `SelfHeal-AirTwin-V2-3.0.0.zip.sha256`, uploaded next to it. Rebuild the zip from the tag and compare:
+This release, v3.0.0, is archived on Zenodo with the DOI [10.5281/zenodo.24835773](https://doi.org/10.5281/zenodo.24835773) as `SelfHeal-AirTwin-V2-3.0.0.zip`: the `git archive` of the signed tag `v3.0.0`. Its SHA-256 is in `SelfHeal-AirTwin-V2-3.0.0.zip.sha256`, uploaded next to it. Rebuild the zip from the tag and compare:
 
 ```bash
 git archive --format=zip --prefix=SelfHeal-AirTwin-V2-3.0.0/ -o mine.zip v3.0.0

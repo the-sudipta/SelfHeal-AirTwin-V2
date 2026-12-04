@@ -6,6 +6,7 @@
 [![Release](https://img.shields.io/github/v/release/the-sudipta/SelfHeal-AirTwin-V2?sort=semver)](https://github.com/the-sudipta/SelfHeal-AirTwin-V2/releases/latest)
 [![Image](https://img.shields.io/badge/image-ghcr.io-2496ED?logo=docker&logoColor=white)](https://github.com/the-sudipta/SelfHeal-AirTwin-V2/pkgs/container/selfheal-airtwin-v2)
 [![Live twin](https://img.shields.io/badge/live%20twin-GitHub%20Pages-2DD4BF)](https://the-sudipta.github.io/SelfHeal-AirTwin-V2/)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24835773.svg)](https://doi.org/10.5281/zenodo.24835773)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 <picture>
@@ -248,6 +249,6 @@ All numbers are produced by `airtwin reproduce`; statistics, figures and the ful
 
 ## How to cite
 
-If you use this software, please cite it using [CITATION.cff](CITATION.cff) (GitHub's "Cite this repository" button gives APA and BibTeX). The source of this release is archived on Zenodo as an immutable `git archive` of the tag `v3.0.0` (see [INTEGRITY.md](INTEGRITY.md), section 8). Released under the [MIT License](LICENSE).
+If you use this software, please cite it using [CITATION.cff](CITATION.cff) (GitHub's "Cite this repository" button gives APA and BibTeX). The source of this release is archived on Zenodo as an immutable `git archive` of the tag `v3.0.0`, DOI [10.5281/zenodo.24835773](https://doi.org/10.5281/zenodo.24835773) (see [INTEGRITY.md](INTEGRITY.md), section 8). Released under the [MIT License](LICENSE).
 
 **Acknowledgements.** The data come from the UCI Machine Learning Repository: Chen, S. (2017), *Beijing Multi-Site Air Quality*, [doi:10.24432/C5RK5G](https://doi.org/10.24432/C5RK5G), with Zhang et al. (2017), *Proc. R. Soc. A* 473: 20170457; and Vito, S. (2008), *Air Quality*, [doi:10.24432/C59K5F](https://doi.org/10.24432/C59K5F), with De Vito et al. (2008), *Sensors and Actuators B* 129(2): 750–757.
