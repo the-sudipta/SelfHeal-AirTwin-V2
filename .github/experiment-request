@@ -1,15 +1,5 @@
 # One experiment task per line; pushing a change to this file on the research branch
 # starts the Experiments workflow. Outputs go to the experiment-results branch.
-design-one-ratio_track_l10_q7
-design-one-v4_effect15
-design-one-v4_effect20
-design-one-v4_improve45
-design-one-v4_effect15_imp45
-design-one-v4_common
-design-one-v4_common_effect15
-design-one-v4_confirm48
-design-one-v4_common_confirm48
-design-one-v4_effect15_conf48
-design-one-v4_all_conf48
-design-one-v4_limit7
-design-one-v4_common_limit7
+reproduce
+colocation-senseurcity
+checks

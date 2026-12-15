@@ -46,6 +46,16 @@ case "$task" in
     curl -fsSL --retry 5 -o "$data/metadata_dates.csv" "$base/metadata_dates.csv"
     python -m airtwin.cli colocation --input "$data" --output "$out"
     ;;
+  reproduce)
+    # every experiment with the configured twin; the tables become the new reference
+    python -m airtwin.cli download
+    python -m airtwin.cli reproduce --smoke --update-reference
+    python -m airtwin.cli reproduce --update-reference
+    python -m airtwin.cli report
+    mkdir -p "$out/results"
+    cp -r results/. "$out/results/"
+    cp README.md "$out/README.md"
+    ;;
   design-one-*)
     # one design candidate per machine, so a slow candidate cannot hold up the others
     python -m airtwin.cli download

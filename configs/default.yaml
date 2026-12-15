@@ -60,8 +60,8 @@ twin:
     min_gain: 0.25              # bounds that keep a correction from inverting or erasing a signal
     max_gain: 4.0
     trim_mad: 3.0               # pairs further than this many robust spreads from the first fit are ignored
-    min_effect: 0.10            # a correction must change readings at the usual level by at least 10%
-    min_improvement: 0.30       # and cut the median absolute residual on its window by at least 30%;
+    min_effect: 0.15            # a correction must change readings at the usual level by at least 15%
+    min_improvement: 0.45       # and cut the median absolute residual on its window by at least 45%;
                                 # otherwise an alarm is dismissed, or an active correction is retired
     fit_model: ratio            # ratio (gain through zero) or linear (offset and gain); see design
     track: true                 # after healing, a Kalman filter follows the gain every hour
@@ -155,48 +155,50 @@ experiments:
     # change the detector; v3 adds the healer: a ratio fit (gain through zero) and hourly
     # tracking of the gain after healing (Kalman filter, change per hour q). All on year 2 only.
     candidates:
-      ewma8_cusum30:       {method: both,  limit: 8.0, cusum: 30.0,  confirm: 24,  smooth: 24, lambda: 0.05, fit: linear, track: false, q: 1.0e-5}
-      confirm72:           {method: both,  limit: 8.0, cusum: 30.0,  confirm: 72,  smooth: 24, lambda: 0.05, fit: linear, track: false, q: 1.0e-5}
-      confirm168:          {method: both,  limit: 8.0, cusum: 30.0,  confirm: 168, smooth: 24, lambda: 0.05, fit: linear, track: false, q: 1.0e-5}
-      smooth72:            {method: both,  limit: 8.0, cusum: 30.0,  confirm: 24,  smooth: 72, lambda: 0.05, fit: linear, track: false, q: 1.0e-5}
-      confirm72_smooth72:  {method: both,  limit: 8.0, cusum: 30.0,  confirm: 72,  smooth: 72, lambda: 0.05, fit: linear, track: false, q: 1.0e-5}
-      confirm168_smooth72: {method: both,  limit: 8.0, cusum: 30.0,  confirm: 168, smooth: 72, lambda: 0.05, fit: linear, track: false, q: 1.0e-5}
-      cusum60:             {method: both,  limit: 8.0, cusum: 60.0,  confirm: 24,  smooth: 24, lambda: 0.05, fit: linear, track: false, q: 1.0e-5}
-      cusum120:            {method: both,  limit: 8.0, cusum: 120.0, confirm: 24,  smooth: 24, lambda: 0.05, fit: linear, track: false, q: 1.0e-5}
-      cusum120_confirm72:  {method: both,  limit: 8.0, cusum: 120.0, confirm: 72,  smooth: 24, lambda: 0.05, fit: linear, track: false, q: 1.0e-5}
-      ewma8:               {method: ewma,  limit: 8.0, cusum: 30.0,  confirm: 24,  smooth: 24, lambda: 0.05, fit: linear, track: false, q: 1.0e-5}
-      ewma6:               {method: ewma,  limit: 6.0, cusum: 30.0,  confirm: 24,  smooth: 24, lambda: 0.05, fit: linear, track: false, q: 1.0e-5}
-      ewma5:               {method: ewma,  limit: 5.0, cusum: 30.0,  confirm: 24,  smooth: 24, lambda: 0.05, fit: linear, track: false, q: 1.0e-5}
-      ewma6_confirm72:     {method: ewma,  limit: 6.0, cusum: 30.0,  confirm: 72,  smooth: 24, lambda: 0.05, fit: linear, track: false, q: 1.0e-5}
-      ewma6_smooth72:      {method: ewma,  limit: 6.0, cusum: 30.0,  confirm: 24,  smooth: 72, lambda: 0.05, fit: linear, track: false, q: 1.0e-5}
-      ratio:               {method: ewma,  limit: 6.0, cusum: 30.0,  confirm: 24,  smooth: 24, lambda: 0.05, fit: ratio,  track: false, q: 1.0e-5}
-      track:               {method: ewma,  limit: 6.0, cusum: 30.0,  confirm: 24,  smooth: 24, lambda: 0.05, fit: linear, track: true,  q: 1.0e-6}
-      ratio_track_q5:      {method: ewma,  limit: 6.0, cusum: 30.0,  confirm: 24,  smooth: 24, lambda: 0.05, fit: ratio,  track: true,  q: 1.0e-5}
-      ratio_track_q6:      {method: ewma,  limit: 6.0, cusum: 30.0,  confirm: 24,  smooth: 24, lambda: 0.05, fit: ratio,  track: true,  q: 1.0e-6}
-      ratio_track_q7:      {method: ewma,  limit: 6.0, cusum: 30.0,  confirm: 24,  smooth: 24, lambda: 0.05, fit: ratio,  track: true,  q: 1.0e-7}
-      ratio_track_l10:     {method: ewma,  limit: 6.0, cusum: 30.0,  confirm: 24,  smooth: 24, lambda: 0.10, fit: ratio,  track: true,  q: 1.0e-6}
-      ratio_track_l20:     {method: ewma,  limit: 6.0, cusum: 30.0,  confirm: 24,  smooth: 24, lambda: 0.20, fit: ratio,  track: true,  q: 1.0e-6}
-      ratio_track_l10_q7:  {method: ewma,  limit: 6.0, cusum: 30.0,  confirm: 24,  smooth: 24, lambda: 0.10, fit: ratio,  track: true,  q: 1.0e-7}
-      ratio_track_l10_e5:  {method: ewma,  limit: 5.0, cusum: 30.0,  confirm: 24,  smooth: 24, lambda: 0.10, fit: ratio,  track: true,  q: 1.0e-6}
-      ratio_track_l10_e8:  {method: ewma,  limit: 8.0, cusum: 30.0,  confirm: 24,  smooth: 24, lambda: 0.10, fit: ratio,  track: true,  q: 1.0e-6}
-      linear_track_l10:    {method: ewma,  limit: 6.0, cusum: 30.0,  confirm: 24,  smooth: 24, lambda: 0.10, fit: linear, track: true,  q: 1.0e-6}
+      ewma8_cusum30:       {method: both,  limit: 8.0, cusum: 30.0,  confirm: 24,  smooth: 24, lambda: 0.05, fit: linear, track: false, q: 1.0e-5, effect: 0.10, improve: 0.30, common: false}
+      confirm72:           {method: both,  limit: 8.0, cusum: 30.0,  confirm: 72,  smooth: 24, lambda: 0.05, fit: linear, track: false, q: 1.0e-5, effect: 0.10, improve: 0.30, common: false}
+      confirm168:          {method: both,  limit: 8.0, cusum: 30.0,  confirm: 168, smooth: 24, lambda: 0.05, fit: linear, track: false, q: 1.0e-5, effect: 0.10, improve: 0.30, common: false}
+      smooth72:            {method: both,  limit: 8.0, cusum: 30.0,  confirm: 24,  smooth: 72, lambda: 0.05, fit: linear, track: false, q: 1.0e-5, effect: 0.10, improve: 0.30, common: false}
+      confirm72_smooth72:  {method: both,  limit: 8.0, cusum: 30.0,  confirm: 72,  smooth: 72, lambda: 0.05, fit: linear, track: false, q: 1.0e-5, effect: 0.10, improve: 0.30, common: false}
+      confirm168_smooth72: {method: both,  limit: 8.0, cusum: 30.0,  confirm: 168, smooth: 72, lambda: 0.05, fit: linear, track: false, q: 1.0e-5, effect: 0.10, improve: 0.30, common: false}
+      cusum60:             {method: both,  limit: 8.0, cusum: 60.0,  confirm: 24,  smooth: 24, lambda: 0.05, fit: linear, track: false, q: 1.0e-5, effect: 0.10, improve: 0.30, common: false}
+      cusum120:            {method: both,  limit: 8.0, cusum: 120.0, confirm: 24,  smooth: 24, lambda: 0.05, fit: linear, track: false, q: 1.0e-5, effect: 0.10, improve: 0.30, common: false}
+      cusum120_confirm72:  {method: both,  limit: 8.0, cusum: 120.0, confirm: 72,  smooth: 24, lambda: 0.05, fit: linear, track: false, q: 1.0e-5, effect: 0.10, improve: 0.30, common: false}
+      ewma8:               {method: ewma,  limit: 8.0, cusum: 30.0,  confirm: 24,  smooth: 24, lambda: 0.05, fit: linear, track: false, q: 1.0e-5, effect: 0.10, improve: 0.30, common: false}
+      ewma6:               {method: ewma,  limit: 6.0, cusum: 30.0,  confirm: 24,  smooth: 24, lambda: 0.05, fit: linear, track: false, q: 1.0e-5, effect: 0.10, improve: 0.30, common: false}
+      ewma5:               {method: ewma,  limit: 5.0, cusum: 30.0,  confirm: 24,  smooth: 24, lambda: 0.05, fit: linear, track: false, q: 1.0e-5, effect: 0.10, improve: 0.30, common: false}
+      ewma6_confirm72:     {method: ewma,  limit: 6.0, cusum: 30.0,  confirm: 72,  smooth: 24, lambda: 0.05, fit: linear, track: false, q: 1.0e-5, effect: 0.10, improve: 0.30, common: false}
+      ewma6_smooth72:      {method: ewma,  limit: 6.0, cusum: 30.0,  confirm: 24,  smooth: 72, lambda: 0.05, fit: linear, track: false, q: 1.0e-5, effect: 0.10, improve: 0.30, common: false}
+      ratio:               {method: ewma,  limit: 6.0, cusum: 30.0,  confirm: 24,  smooth: 24, lambda: 0.05, fit: ratio,  track: false, q: 1.0e-5, effect: 0.10, improve: 0.30, common: false}
+      track:               {method: ewma,  limit: 6.0, cusum: 30.0,  confirm: 24,  smooth: 24, lambda: 0.05, fit: linear, track: true,  q: 1.0e-6, effect: 0.10, improve: 0.30, common: false}
+      ratio_track_q5:      {method: ewma,  limit: 6.0, cusum: 30.0,  confirm: 24,  smooth: 24, lambda: 0.05, fit: ratio,  track: true,  q: 1.0e-5, effect: 0.10, improve: 0.30, common: false}
+      ratio_track_q6:      {method: ewma,  limit: 6.0, cusum: 30.0,  confirm: 24,  smooth: 24, lambda: 0.05, fit: ratio,  track: true,  q: 1.0e-6, effect: 0.10, improve: 0.30, common: false}
+      ratio_track_q7:      {method: ewma,  limit: 6.0, cusum: 30.0,  confirm: 24,  smooth: 24, lambda: 0.05, fit: ratio,  track: true,  q: 1.0e-7, effect: 0.10, improve: 0.30, common: false}
+      ratio_track_l10:     {method: ewma,  limit: 6.0, cusum: 30.0,  confirm: 24,  smooth: 24, lambda: 0.10, fit: ratio,  track: true,  q: 1.0e-6, effect: 0.10, improve: 0.30, common: false}
+      ratio_track_l20:     {method: ewma,  limit: 6.0, cusum: 30.0,  confirm: 24,  smooth: 24, lambda: 0.20, fit: ratio,  track: true,  q: 1.0e-6, effect: 0.10, improve: 0.30, common: false}
+      ratio_track_l10_q7:  {method: ewma,  limit: 6.0, cusum: 30.0,  confirm: 24,  smooth: 24, lambda: 0.10, fit: ratio,  track: true,  q: 1.0e-7, effect: 0.10, improve: 0.30, common: false}
+      ratio_track_l10_e5:  {method: ewma,  limit: 5.0, cusum: 30.0,  confirm: 24,  smooth: 24, lambda: 0.10, fit: ratio,  track: true,  q: 1.0e-6, effect: 0.10, improve: 0.30, common: false}
+      ratio_track_l10_e8:  {method: ewma,  limit: 8.0, cusum: 30.0,  confirm: 24,  smooth: 24, lambda: 0.10, fit: ratio,  track: true,  q: 1.0e-6, effect: 0.10, improve: 0.30, common: false}
+      linear_track_l10:    {method: ewma,  limit: 6.0, cusum: 30.0,  confirm: 24,  smooth: 24, lambda: 0.10, fit: linear, track: true,  q: 1.0e-6, effect: 0.10, improve: 0.30, common: false}
       # v4 (2026-12-15) keeps the v3 choice and tries ways to make fewer unneeded corrections,
       # still on year 2 only and with the same rule: stricter acceptance of a correction (effect:
       # it must change readings by at least this share; improve: it must cut the residual by at
       # least this share), removing the shift the whole network shares (common), and longer
       # confirmation or a higher alarm limit.
-      v4_effect15:         {method: ewma,  limit: 6.0, cusum: 30.0,  confirm: 24,  smooth: 24, lambda: 0.10, fit: ratio,  track: true,  q: 1.0e-7, effect: 0.15}
-      v4_effect20:         {method: ewma,  limit: 6.0, cusum: 30.0,  confirm: 24,  smooth: 24, lambda: 0.10, fit: ratio,  track: true,  q: 1.0e-7, effect: 0.20}
-      v4_improve45:        {method: ewma,  limit: 6.0, cusum: 30.0,  confirm: 24,  smooth: 24, lambda: 0.10, fit: ratio,  track: true,  q: 1.0e-7, improve: 0.45}
-      v4_effect15_imp45:   {method: ewma,  limit: 6.0, cusum: 30.0,  confirm: 24,  smooth: 24, lambda: 0.10, fit: ratio,  track: true,  q: 1.0e-7, effect: 0.15, improve: 0.45}
-      v4_common:           {method: ewma,  limit: 6.0, cusum: 30.0,  confirm: 24,  smooth: 24, lambda: 0.10, fit: ratio,  track: true,  q: 1.0e-7, common: true}
-      v4_common_effect15:  {method: ewma,  limit: 6.0, cusum: 30.0,  confirm: 24,  smooth: 24, lambda: 0.10, fit: ratio,  track: true,  q: 1.0e-7, common: true, effect: 0.15}
-      v4_confirm48:        {method: ewma,  limit: 6.0, cusum: 30.0,  confirm: 48,  smooth: 24, lambda: 0.10, fit: ratio,  track: true,  q: 1.0e-7}
-      v4_common_confirm48: {method: ewma,  limit: 6.0, cusum: 30.0,  confirm: 48,  smooth: 24, lambda: 0.10, fit: ratio,  track: true,  q: 1.0e-7, common: true}
-      v4_effect15_conf48:  {method: ewma,  limit: 6.0, cusum: 30.0,  confirm: 48,  smooth: 24, lambda: 0.10, fit: ratio,  track: true,  q: 1.0e-7, effect: 0.15}
-      v4_all_conf48:       {method: ewma,  limit: 6.0, cusum: 30.0,  confirm: 48,  smooth: 24, lambda: 0.10, fit: ratio,  track: true,  q: 1.0e-7, common: true, effect: 0.15}
-      v4_limit7:           {method: ewma,  limit: 7.0, cusum: 30.0,  confirm: 24,  smooth: 24, lambda: 0.10, fit: ratio,  track: true,  q: 1.0e-7}
-      v4_common_limit7:    {method: ewma,  limit: 7.0, cusum: 30.0,  confirm: 24,  smooth: 24, lambda: 0.10, fit: ratio,  track: true,  q: 1.0e-7, common: true}
+      # The rule chose v4_effect15_imp45 (F1 0.625 at recall 0.889, against 0.586 at 0.900 for v3),
+      # so twin.heal now uses effect 0.15 and improve 0.45. Every candidate states these values.
+      v4_effect15:         {method: ewma,  limit: 6.0, cusum: 30.0,  confirm: 24,  smooth: 24, lambda: 0.10, fit: ratio,  track: true,  q: 1.0e-7, effect: 0.15, improve: 0.30, common: false}
+      v4_effect20:         {method: ewma,  limit: 6.0, cusum: 30.0,  confirm: 24,  smooth: 24, lambda: 0.10, fit: ratio,  track: true,  q: 1.0e-7, effect: 0.20, improve: 0.30, common: false}
+      v4_improve45:        {method: ewma,  limit: 6.0, cusum: 30.0,  confirm: 24,  smooth: 24, lambda: 0.10, fit: ratio,  track: true,  q: 1.0e-7, improve: 0.45, effect: 0.10, common: false}
+      v4_effect15_imp45:   {method: ewma,  limit: 6.0, cusum: 30.0,  confirm: 24,  smooth: 24, lambda: 0.10, fit: ratio,  track: true,  q: 1.0e-7, effect: 0.15, improve: 0.45, common: false}
+      v4_common:           {method: ewma,  limit: 6.0, cusum: 30.0,  confirm: 24,  smooth: 24, lambda: 0.10, fit: ratio,  track: true,  q: 1.0e-7, common: true, effect: 0.10, improve: 0.30}
+      v4_common_effect15:  {method: ewma,  limit: 6.0, cusum: 30.0,  confirm: 24,  smooth: 24, lambda: 0.10, fit: ratio,  track: true,  q: 1.0e-7, common: true, effect: 0.15, improve: 0.30}
+      v4_confirm48:        {method: ewma,  limit: 6.0, cusum: 30.0,  confirm: 48,  smooth: 24, lambda: 0.10, fit: ratio,  track: true,  q: 1.0e-7, effect: 0.10, improve: 0.30, common: false}
+      v4_common_confirm48: {method: ewma,  limit: 6.0, cusum: 30.0,  confirm: 48,  smooth: 24, lambda: 0.10, fit: ratio,  track: true,  q: 1.0e-7, common: true, effect: 0.10, improve: 0.30}
+      v4_effect15_conf48:  {method: ewma,  limit: 6.0, cusum: 30.0,  confirm: 48,  smooth: 24, lambda: 0.10, fit: ratio,  track: true,  q: 1.0e-7, effect: 0.15, improve: 0.30, common: false}
+      v4_all_conf48:       {method: ewma,  limit: 6.0, cusum: 30.0,  confirm: 48,  smooth: 24, lambda: 0.10, fit: ratio,  track: true,  q: 1.0e-7, common: true, effect: 0.15, improve: 0.30}
+      v4_limit7:           {method: ewma,  limit: 7.0, cusum: 30.0,  confirm: 24,  smooth: 24, lambda: 0.10, fit: ratio,  track: true,  q: 1.0e-7, effect: 0.10, improve: 0.30, common: false}
+      v4_common_limit7:    {method: ewma,  limit: 7.0, cusum: 30.0,  confirm: 24,  smooth: 24, lambda: 0.10, fit: ratio,  track: true,  q: 1.0e-7, common: true, effect: 0.10, improve: 0.30}
   transfer:                       # the unchanged twin on a network in another country (run once)
     file: data/transfer/las_vegas_pm25_2018_2019.csv.gz   # US EPA monitors, Clark County, Nevada
     sha256: 497604cb019e0f4c85d9ebecf6970042a09fe7b3fab67dd733cb468a8de6cf38
