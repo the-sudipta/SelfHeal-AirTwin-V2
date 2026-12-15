@@ -12,6 +12,13 @@ case "$task" in
   probe-senseurcity) python "$here/probe_zenodo.py" 17858205 "$work" "$out" ;;
   probe-airheritage) python "$here/probe_zenodo.py" 23504137 "$work" "$out" ;;
   probe-captor) python "$here/probe_zenodo.py" 17751285 "$work" "$out" ;;
+  prepare-senseurcity)
+    # hourly tables of the SensEURCity units with their co-located reference values
+    mkdir -p "$work/senseurcity"
+    curl -fL --retry 5 -o "$work/senseurcity/data.zip" \
+      "https://zenodo.org/records/17858205/files/senseurcity_data_v03.zip?download=1"
+    python -I "$here/prepare_senseurcity.py" "$work/senseurcity/data.zip" "$out"
+    ;;
   checks)
     # the same checks as CI: lint, format, types and the test suite
     status=0
