@@ -58,6 +58,12 @@ class Campaigns:
     second: tuple[pd.Timestamp, pd.Timestamp]
 
 
+def _parse_times(column: pd.Series) -> pd.Series:
+    """UTC times; a three-digit hour such as ``T011:00`` (a typo in the source) reads as 11."""
+    text = column.astype("string").str.replace(r"T0(\d\d):", r"T\1:", regex=True)
+    return pd.to_datetime(text, utc=True, errors="coerce")
+
+
 def read_campaigns(dates: pd.DataFrame) -> dict[str, Campaigns]:
     """Campaign dates per unit from a SensEURCity ``metadata_dates`` table."""
     names = {
@@ -67,8 +73,8 @@ def read_campaigns(dates: pd.DataFrame) -> dict[str, Campaigns]:
     }
     parsed = {
         part: (
-            pd.to_datetime(dates[start], utc=True, errors="coerce"),
-            pd.to_datetime(dates[end], utc=True, errors="coerce"),
+            _parse_times(dates[start]),
+            _parse_times(dates[end]),
         )
         for part, (start, end) in names.items()
     }

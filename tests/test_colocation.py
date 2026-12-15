@@ -25,7 +25,7 @@ def test_campaign_dates_are_read_and_incomplete_units_are_skipped() -> None:
     dates = pd.DataFrame(
         {
             "ASEs": ["A1 ", "B2"],
-            "First_Col_Start": ["2020-04-02T08:00:00Z", "2020-04-02T08:00:00Z"],
+            "First_Col_Start": ["2020-04-03T011:00:00Z", "2020-04-02T08:00:00Z"],
             "First_Col_End": ["2020-06-15T07:00:00Z", "2020-06-15T07:00:00Z"],
             "Deployment_Start": ["2020-06-15T09:00:00Z", ""],
             "Deployment_End": ["2021-02-25T12:00:00Z", ""],
@@ -36,6 +36,7 @@ def test_campaign_dates_are_read_and_incomplete_units_are_skipped() -> None:
     campaigns = read_campaigns(dates)
     assert list(campaigns) == ["A1"]
     assert campaigns["A1"].deployment[0] == pd.Timestamp("2020-06-15T09:00:00Z")
+    assert campaigns["A1"].first[0] == pd.Timestamp("2020-04-03T11:00:00Z")
 
 
 def test_confusion_gives_all_four_scores() -> None:
