@@ -1,0 +1,10 @@
+task=checks out=/home/runner/work/SelfHeal-AirTwin-V2/SelfHeal-AirTwin-V2/out work=/mnt/work cpus=1
+All checks passed!
+94 files already formatted
+Success: no issues found in 40 source files
+........................................................................ [ 37%]
+................................................s....................... [ 74%]
+.................................................                        [100%]
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_kafka_stream.py:182: needs a running Kafka broker (set AIRTWIN_KAFKA_TEST_BOOTSTRAP)
+192 passed, 1 skipped in 16.55s
