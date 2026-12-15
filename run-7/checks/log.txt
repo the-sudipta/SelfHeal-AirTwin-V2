@@ -1,0 +1,13 @@
+task=checks out=/home/runner/work/SelfHeal-AirTwin-V2/SelfHeal-AirTwin-V2/out work=/mnt/work cpus=4
+All checks passed!
+91 files already formatted
+src/airtwin/experiments/real_drift.py:195: error: Returning Any from function declared to return "Series[Any]"  [no-any-return]
+src/airtwin/experiments/real_drift.py:254: error: Unsupported operand types for >= ("DatetimeIndex" and "datetime")  [operator]
+src/airtwin/experiments/real_drift.py:254: error: Unsupported operand types for <= ("DatetimeIndex" and "datetime")  [operator]
+Found 3 errors in 1 file (checked 39 source files)
+........................................................................ [ 38%]
+..........................................s............................. [ 77%]
+...........................................                              [100%]
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_kafka_stream.py:182: needs a running Kafka broker (set AIRTWIN_KAFKA_TEST_BOOTSTRAP)
+186 passed, 1 skipped in 15.80s
