@@ -1,0 +1,6 @@
+city,pollutant,units,drifted,tp,fp,fn,tn,precision,recall,f1,accuracy
+Portici1,pm25,7,3,0,0,3,4,,0,0,0.5714285714
+Portici1,no2,7,6,0,0,6,1,,0,0,0.1428571429
+Portici2,pm25,6,6,0,0,6,0,,0,0,0
+Portici2,no2,6,6,0,0,6,0,,0,0,0
+all,all,26,21,0,0,21,5,,0,0,0.1923076923

@@ -1,0 +1,35 @@
+task=colocation-airheritage out=/home/runner/work/SelfHeal-AirTwin-V2/SelfHeal-AirTwin-V2/out work=/mnt/work cpus=1
+colocation Portici1 pm25: 7 units in 2 s
+colocation Portici1 no2: 7 units in 2 s
+colocation Portici2 pm25: 6 units in 3 s
+colocation Portici2 no2: 6 units in 3 s
+colocation: wrote /home/runner/work/SelfHeal-AirTwin-V2/SelfHeal-AirTwin-V2/out/tables/colocation_units.csv
+colocation: wrote /home/runner/work/SelfHeal-AirTwin-V2/SelfHeal-AirTwin-V2/out/tables/colocation_detection.csv
+colocation: wrote /home/runner/work/SelfHeal-AirTwin-V2/SelfHeal-AirTwin-V2/out/tables/colocation_errors.csv
+    city pollutant  units  drifted  tp  fp  fn  tn  precision  recall  f1  accuracy
+Portici1      pm25      7        3   0   0   3   4        NaN     0.0 0.0     0.571
+Portici1       no2      7        6   0   0   6   1        NaN     0.0 0.0     0.143
+Portici2      pm25      6        6   0   0   6   0        NaN     0.0 0.0     0.000
+Portici2       no2      6        6   0   0   6   0        NaN     0.0 0.0     0.000
+     all       all     26       21   0   0  21   5        NaN     0.0 0.0     0.192
+    city pollutant   scope   method  units   rmse    mae     r2  correct
+Portici1      pm25     all one_time      7 39.377 14.891 -0.137    0.272
+Portici1      pm25     all selfheal      7 39.377 14.891 -0.137    0.272
+Portici1      pm25 drifted one_time      3 41.036 18.760 -0.236    0.179
+Portici1      pm25 drifted selfheal      3 41.036 18.760 -0.236    0.179
+Portici1       no2     all one_time      7 23.856 19.773 -1.181    0.210
+Portici1       no2     all selfheal      7 23.856 19.773 -1.181    0.210
+Portici1       no2 drifted one_time      6 25.307 21.209 -1.408    0.186
+Portici1       no2 drifted selfheal      6 25.307 21.209 -1.408    0.186
+Portici2      pm25     all one_time      6 15.206 13.009 -1.257    0.212
+Portici2      pm25     all selfheal      6 15.206 13.009 -1.257    0.212
+Portici2      pm25 drifted one_time      6 15.206 13.009 -1.257    0.212
+Portici2      pm25 drifted selfheal      6 15.206 13.009 -1.257    0.212
+Portici2       no2     all one_time      6 21.242 18.464 -0.295    0.195
+Portici2       no2     all selfheal      6 21.242 18.464 -0.295    0.195
+Portici2       no2 drifted one_time      6 21.242 18.464 -0.295    0.195
+Portici2       no2 drifted selfheal      6 21.242 18.464 -0.295    0.195
+     all       all     all one_time     26 25.436 16.596 -0.713    0.223
+     all       all     all selfheal     26 25.436 16.596 -0.713    0.223
+     all       all drifted one_time     21 23.507 17.732 -0.879    0.195
+     all       all drifted selfheal     21 23.507 17.732 -0.879    0.195
