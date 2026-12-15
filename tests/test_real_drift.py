@@ -65,3 +65,46 @@ def test_scoring_counts_hits_false_alarms_and_ignores_repeats_and_unlabelled() -
     assert score.precision == pytest.approx(1 / 3)
     assert score.recall == 1.0
     assert score.median_delay_h == pytest.approx(5 * 24)
+
+
+def test_the_twin_finds_and_corrects_a_real_drift_scored_against_references() -> None:
+    from dataclasses import replace
+    from pathlib import Path
+
+    from airtwin.config import ModelParams, TargetSpec, load_config
+    from airtwin.experiments.real_drift import LabelSettings, run_real_network
+
+    cfg = load_config(Path(__file__).resolve().parents[1] / "configs" / "default.yaml")
+    twin = replace(
+        cfg.twin,
+        model=ModelParams(
+            n_estimators=80, learning_rate=0.1, num_leaves=8, min_data_in_leaf=10, seed=1
+        ),
+        drift=replace(cfg.twin.drift, baseline_hours=200, smooth_hours=6, confirm_hours=12),
+    )
+    cfg = replace(cfg, twin=twin)
+    sites, cal, start, hours = ["a", "b", "c", "d", "e"], 400, 900, 2200
+    rng = np.random.default_rng(0)
+    t = np.arange(hours)
+    regional = 60 + 30 * np.sin(t / 37.0) + 15 * np.sin(t / 11.3) + rng.normal(0, 3, hours)
+    index = pd.date_range(T0, periods=hours, freq="h")
+    rows, references = [], {}
+    for i, site in enumerate(sites):
+        truth = regional * (1 + 0.1 * i) + rng.normal(0, 1.5, hours)
+        reading = truth * np.where((site == "c") & (t >= start), 1.4, 1.0)
+        references[site] = pd.Series(truth, index)
+        rows += [{"timestamp": index[h], "site": site, "pm25": reading[h]} for h in range(hours)]
+    frame = pd.DataFrame(rows)
+    target = TargetSpec(cal, ("pm25",), (), (), True, False, False, False)
+    tables = run_real_network(
+        cfg, frame, target, references, T0 + timedelta(hours=cal + 200), LabelSettings()
+    )
+    episodes = tables["episodes"]
+    assert list(episodes.key) == ["c:pm25"]
+    detection = tables["detection"].iloc[0]
+    assert detection.detected == 1
+    assert detection.recall == 1.0
+    methods = tables["methods"]
+    drifting = methods[(methods.sensor == "c:pm25") & (methods.scope == "drifting")]
+    error = drifting.set_index("method").rmse
+    assert error["selfheal"] < 0.5 * error["one_time"]

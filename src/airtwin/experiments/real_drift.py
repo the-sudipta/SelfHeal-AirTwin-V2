@@ -22,12 +22,16 @@ from __future__ import annotations
 
 import math
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from datetime import datetime
 
 import numpy as np
 import pandas as pd
 
+from airtwin.config import Config, TargetSpec
+from airtwin.experiments.metrics import mae, r2, rmse, share_correct
+from airtwin.stream.memory_stream import SITE, TIMESTAMP, MemoryStream
+from airtwin.twin.engine import EventKind, TwinEngine
 from airtwin.twin.state import SensorKey
 
 
@@ -167,3 +171,120 @@ def label_network(
         labelled.append(key)
         episodes += label_episodes(key, change, tolerance, min_days, window_days)
     return episodes, labelled
+
+
+@dataclass(frozen=True)
+class LabelSettings:
+    """How drift episodes are read from the reference, and when an hour counts as correct."""
+
+    tolerance: float = 0.20  # the gain changed by at least 20%, the smallest injected drift
+    min_days: int = 7  # for at least a week
+    window_days: int = 7  # gain over the trailing week
+    min_level: float = 5.0  # reference hours below this are left out of the gain
+    min_pairs: int = 72  # at least three days of usable hours in a window
+    accuracy_relative: float = 0.25  # an hour is correct within 25% of the reference ...
+    accuracy_absolute: float = 5.0  # ... or within this many units in clean air
+
+
+def _one_time(raw: pd.Series, reference: pd.Series, calibration: pd.Series) -> pd.Series:
+    """Calibrate once on the training period: ``reference = a * raw + b`` by least squares."""
+    ok = calibration & raw.notna() & reference.notna()
+    if ok.sum() < 2:
+        return pd.Series(np.nan, index=raw.index)
+    a, b = np.polyfit(raw[ok].to_numpy(), reference[ok].to_numpy(), 1)
+    return a * raw + b
+
+
+def run_real_network(
+    cfg: Config,
+    frame: pd.DataFrame,
+    target: TargetSpec,
+    references: Mapping[str, pd.Series],
+    evaluation_start: datetime,
+    labels: LabelSettings,
+) -> dict[str, pd.DataFrame]:
+    """Run the twin once over a real low-cost network and score it against its references.
+
+    ``frame`` is the network in long layout (timestamp, site, the target variable and any
+    weather columns), on a complete hourly grid. ``references`` maps a site to its co-located
+    reference series on the same grid. The first ``target.calibration_hours`` train the
+    expected-value models; their period also gives each sensor's normal gain and the one-time
+    calibration of every method, so all methods start from the same calibration.
+    """
+    variable = target.variables[0]
+    columns = [variable, *target.weather] if target.use_weather else [variable]
+    sites = sorted(frame[SITE].unique())
+    engine = TwinEngine(cfg.twin, target, sites)
+    keys = [SensorKey(s, variable) for s in sites]
+    times = pd.DatetimeIndex(sorted(frame[TIMESTAMP].unique()))
+    published = {k: np.full(len(times), np.nan) for k in keys}
+    alarms: list[tuple[SensorKey, datetime]] = []
+    for hour, tick in enumerate(MemoryStream(frame, columns)):
+        result = engine.step(tick)
+        for key in keys:
+            published[key][hour] = result.snapshot.sensors[key].corrected
+        alarms += [
+            (e.key, tick.timestamp) for e in result.events if e.kind is EventKind.HEAL and e.key
+        ]
+    table = frame.pivot(index=TIMESTAMP, columns=SITE, values=variable).reindex(times)
+    train_end = times[0] + pd.Timedelta(hours=target.calibration_hours)
+    calibration = pd.Series(times < train_end, index=times)
+    raw = {SensorKey(s, variable): table[s] for s in sites}
+    refs = {SensorKey(s, variable): r.reindex(times) for s, r in references.items()}
+    episodes, labelled = label_network(
+        raw,
+        refs,
+        (times[0].to_pydatetime(), train_end.to_pydatetime()),
+        labels.tolerance,
+        labels.min_days,
+        labels.window_days,
+        labels.min_level,
+        labels.min_pairs,
+    )
+    window = (evaluation_start, times[-1].to_pydatetime())
+    score = score_real_drift(alarms, episodes, labelled, window)
+    scored = times >= pd.Timestamp(evaluation_start)
+    rows = []
+    for key in labelled:
+        twin = pd.Series(published[key], index=times)
+        truth = refs[key]
+        drifting = pd.Series(False, index=times)
+        for e in episodes:
+            if e.key == key:
+                drifting |= (times >= e.onset) & (times <= e.end)
+        methods = {
+            "raw": raw[key],
+            "one_time": _one_time(raw[key], truth, calibration),
+            "selfheal": _one_time(twin, truth, calibration),
+        }
+        for scope, mask in (("all", scored), ("drifting", scored & drifting.to_numpy())):
+            for method, estimate in methods.items():
+                est, ref = estimate[mask].to_numpy(), truth[mask].to_numpy()
+                rows.append(
+                    {
+                        "sensor": str(key),
+                        "scope": scope,
+                        "method": method,
+                        "hours": int((~(np.isnan(est) | np.isnan(ref))).sum()),
+                        "rmse": rmse(est, ref),
+                        "mae": mae(est, ref),
+                        "r2": r2(est, ref),
+                        "correct": share_correct(
+                            est, ref, labels.accuracy_relative, labels.accuracy_absolute
+                        ),
+                    }
+                )
+    detection = pd.DataFrame([{**asdict(score), "labelled_sensors": len(labelled)}])
+    episode_table = pd.DataFrame(
+        [{**asdict(e), "key": str(e.key)} for e in episodes],
+        columns=["key", "onset", "end", "change"],
+    )
+    alarm_table = pd.DataFrame(
+        [{"sensor": str(k), "time": t} for k, t in alarms], columns=["sensor", "time"]
+    )
+    return {
+        "detection": detection,
+        "methods": pd.DataFrame(rows),
+        "episodes": episode_table,
+        "corrections": alarm_table,
+    }
