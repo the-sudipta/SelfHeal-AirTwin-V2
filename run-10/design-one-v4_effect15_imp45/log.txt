@@ -1,0 +1,10 @@
+task=design-one-v4_effect15_imp45 out=/home/runner/work/SelfHeal-AirTwin-V2/SelfHeal-AirTwin-V2/out work=/mnt/work cpus=1
+uci_air_quality: downloaded, sha256 d4a64013fb385288a8a48d9d193ca7079b2e1bbddf6f8d458feb8c08ab2b8a2a OK
+beijing_multisite: downloaded, sha256 b04da438b2f331ac0ffd45aebdfec0d20d2367feb5f6948c4b1f7ce1191e33c4 OK
+design v4_effect15_imp45: 30 runs on 6 worker processes
+  10/30 runs, 44 s
+  20/30 runs, 80 s
+  30/30 runs, 101 s
+design: wrote /home/runner/work/SelfHeal-AirTwin-V2/SelfHeal-AirTwin-V2/out/tables/design.csv
+        candidate   recall  precision       f1
+v4_effect15_imp45 0.888889   0.485278 0.624505
