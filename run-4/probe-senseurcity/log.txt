@@ -1,0 +1,3 @@
+task=probe-senseurcity out=/home/runner/work/SelfHeal-AirTwin-V2/SelfHeal-AirTwin-V2/out work=/mnt/work cpus=4
+downloaded senseurcity_data_v03.zip (5,703,882,048 bytes)
+report: 661 lines, 94 archive members
