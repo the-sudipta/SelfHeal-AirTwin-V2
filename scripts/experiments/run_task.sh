@@ -12,6 +12,15 @@ case "$task" in
   probe-senseurcity) python "$here/probe_zenodo.py" 17858205 "$work" "$out" ;;
   probe-airheritage) python "$here/probe_zenodo.py" 23504137 "$work" "$out" ;;
   probe-captor) python "$here/probe_zenodo.py" 17751285 "$work" "$out" ;;
+  checks)
+    # the same checks as CI: lint, format, types and the test suite
+    status=0
+    ruff check --output-format=concise . || status=1
+    ruff format --check --diff . || status=1
+    mypy src || status=1
+    pytest -q -p no:cacheprovider || status=1
+    exit "$status"
+    ;;
   design-v4-*)
     # the v4 design study on Beijing year 2, split into groups that run on separate machines
     case "$task" in
