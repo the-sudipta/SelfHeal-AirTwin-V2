@@ -14,7 +14,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: experiments-${{ github.ref }}
+  # each run publishes to its own folder, so runs may overlap
+  group: experiments-${{ github.run_id }}
   cancel-in-progress: false
 
 jobs:
