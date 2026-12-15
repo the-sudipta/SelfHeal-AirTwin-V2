@@ -1,0 +1,86 @@
+name: Experiments
+
+# Runs the research experiments on GitHub-hosted runners. The tasks to run are named in
+# .github/experiment-request (one per line); each task commits its output to the
+# experiment-results branch, under run-<number>/<task>.
+on:
+  push:
+    branches: [research]
+    paths:
+      - ".github/experiment-request"
+      - ".github/workflows/experiments.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: experiments-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    name: Read the request
+    runs-on: ubuntu-24.04
+    outputs:
+      tasks: ${{ steps.read.outputs.tasks }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: read
+        run: |
+          tasks=$(grep -v '^\s*#' .github/experiment-request | grep -v '^\s*$' | jq -R . | jq -cs .)
+          echo "tasks=${tasks}" >> "$GITHUB_OUTPUT"
+          echo "Tasks: ${tasks}"
+
+  run:
+    name: ${{ matrix.task }}
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        task: ${{ fromJson(needs.plan.outputs.tasks) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements.lock
+
+      - name: Install locked dependencies
+        run: |
+          python -m pip install --require-hashes -r requirements.lock
+          python -m pip install --no-deps -e .
+
+      - name: Use the large disk for data
+        run: |
+          df -h
+          sudo mkdir -p /mnt/work && sudo chown "$USER" /mnt/work
+          echo "WORK=/mnt/work" >> "$GITHUB_ENV"
+
+      - name: Run the task
+        env:
+          TASK: ${{ matrix.task }}
+        run: |
+          mkdir -p out
+          bash scripts/experiments/run_task.sh "$TASK" out 2>&1 | tee out/log.txt
+          exit "${PIPESTATUS[0]}"
+
+      - name: Commit the output to the experiment-results branch
+        if: always()
+        env:
+          REPO: ${{ github.repository }}
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN: ${{ github.run_number }}
+          SHA: ${{ github.sha }}
+          TASK: ${{ matrix.task }}
+        run: bash scripts/experiments/publish.sh "$PWD/out" "run-${RUN}/${TASK}"
