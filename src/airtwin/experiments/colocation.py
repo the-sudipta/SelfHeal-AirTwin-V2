@@ -15,13 +15,21 @@ campaign. The protocol, fixed before any result was seen:
    deployment. Flags against labels give precision, recall, F1 and accuracy.
 5. The error against the reference in the second campaign is compared for the one-time
    calibration and for the same calibration with the twin's last correction applied.
+
+The anchor option (v4, 2026-12-15) was added after the first SensEURCity results showed that a
+shift shared by the whole network is invisible to a twin that compares neighbours. Its rule was
+fixed before it was run: every hour, the anchor of a unit is the median of the reference values
+recorded in the same city by monitors other than its own co-located one (units standing at a
+monitoring station, or monitor rows with no sensor). When the anchor covers at least
+``min_anchor_coverage`` of the deployment hours, the twin predicts each unit from its anchor,
+its weather and the time of day instead of from its neighbours; otherwise it runs unchanged.
 """
 
 from __future__ import annotations
 
 import math
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 import pandas as pd
@@ -34,6 +42,7 @@ from airtwin.twin.state import SensorKey
 
 WEATHER = ("temperature", "humidity")
 UNIT = "unit"
+ANCHOR = "anchor"
 
 
 @dataclass(frozen=True)
@@ -47,6 +56,8 @@ class ColocationSettings:
     training_hours: int = 720  # the twin's models train on the first 30 days of deployment
     accuracy_relative: float = 0.25
     accuracy_absolute: float = 5.0
+    anchor: bool = False  # predict each unit from the other reference monitors of its city
+    min_anchor_coverage: float = 0.5  # share of deployment hours the anchor must cover
 
 
 @dataclass(frozen=True)
@@ -142,6 +153,44 @@ def confusion(flags: Sequence[bool], labels: Sequence[bool]) -> dict[str, float]
     }
 
 
+def anchor_values(hourly: pd.DataFrame, reference: str, units: Sequence[str]) -> pd.DataFrame:
+    """Per hour and unit: the median reference of the city's other monitors.
+
+    Rows are hours (UTC without zone), columns are units. A unit's own co-located reference is
+    left out, so a unit standing at a monitoring station is not anchored on itself.
+    """
+    recorded = hourly.loc[hourly[reference].notna(), [TIMESTAMP, UNIT, reference]]
+    sources = pd.DataFrame(
+        {
+            TIMESTAMP: pd.to_datetime(recorded[TIMESTAMP], utc=True)
+            .dt.tz_localize(None)
+            .astype("datetime64[ns]"),
+            UNIT: recorded[UNIT].astype(str),
+            reference: recorded[reference].astype(float),
+        }
+    ).pivot_table(index=TIMESTAMP, columns=UNIT, values=reference, aggfunc="mean")
+    return pd.DataFrame(
+        {u: sources.drop(columns=u, errors="ignore").median(axis=1) for u in units},
+        index=sources.index,
+    )
+
+
+def _add_anchor(
+    long: pd.DataFrame, anchors: pd.DataFrame, pollutant: str, min_coverage: float
+) -> pd.DataFrame | None:
+    """``long`` with an ``anchor`` column, or None when the anchor covers too few unit-hours."""
+    melted = anchors.rename_axis(TIMESTAMP).reset_index()
+    melted = melted.melt(id_vars=TIMESTAMP, var_name=SITE, value_name=ANCHOR)
+    key = long[TIMESTAMP].astype("datetime64[ns]")
+    joined = long.assign(_key=key).merge(
+        melted.rename(columns={TIMESTAMP: "_key"}), on=["_key", SITE], how="left"
+    )
+    deployed = joined[pollutant].notna()
+    if not deployed.any() or joined.loc[deployed, ANCHOR].notna().mean() < min_coverage:
+        return None
+    return joined.drop(columns="_key")
+
+
 def run_city(
     cfg: Config,
     hourly: pd.DataFrame,
@@ -197,10 +246,19 @@ def run_city(
         names=[TIMESTAMP, SITE],
     )
     long = long.set_index([TIMESTAMP, SITE]).reindex(grid).reset_index()
+    columns = [pollutant, *WEATHER]
     target = TargetSpec(settings.training_hours, (pollutant,), WEATHER, (), True, True, False, True)
+    anchored = None
+    if settings.anchor:
+        anchors = anchor_values(hourly, reference, units)
+        anchored = _add_anchor(long, anchors, pollutant, settings.min_anchor_coverage)
+    if anchored is not None:
+        # the neighbours share a drift of the whole network, so the anchor replaces them
+        long, columns = anchored, [*columns, ANCHOR]
+        target = replace(target, reference=(ANCHOR,), use_neighbours=False, use_reference=True)
     engine = TwinEngine(cfg.twin, target, units)
     heals = dict.fromkeys(units, 0)
-    for tick in MemoryStream(long, [pollutant, *WEATHER]):
+    for tick in MemoryStream(long, columns):
         for event in engine.step(tick).events:
             if event.kind is EventKind.HEAL and event.key is not None:
                 heals[event.key.site] += 1
@@ -218,6 +276,7 @@ def run_city(
             "change": change,
             "drifted": bool(abs(change) >= settings.tolerance),
             "flagged": not correction.is_identity,
+            "anchored": anchored is not None,
             "heals": heals[unit],
             "gain": correction.gain,
             "offset": correction.offset,

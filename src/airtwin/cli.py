@@ -274,18 +274,20 @@ def _design(cfg: Config, args: argparse.Namespace) -> int:
 
 
 def _colocation(cfg: Config, args: argparse.Namespace) -> int:
-    """Score the twin on real drift between two co-location campaigns (SensEURCity layout).
+    """Score the twin on real drift between two co-location campaigns.
 
-    ``--input`` holds ``senseurcity_hourly_<City>.csv.gz`` per city and ``metadata_dates.csv``.
+    ``--input`` holds ``<dataset>_hourly_<City>.csv.gz`` per city (SensEURCity or AirHeritage)
+    and ``metadata_dates.csv``. ``--anchor`` predicts each unit from the other reference
+    monitors of its city instead of from its neighbours.
     """
     folder: Path = args.input
     dates = pd.read_csv(folder / "metadata_dates.csv", encoding="latin-1")
     campaigns = colocation.read_campaigns(dates)
-    settings = colocation.ColocationSettings()
+    settings = colocation.ColocationSettings(anchor=args.anchor)
     pollutants = [p for p in args.pollutants.split(",") if p]
     tables = []
-    for path in sorted(folder.glob("senseurcity_hourly_*.csv.gz")):
-        city = path.name.removeprefix("senseurcity_hourly_").removesuffix(".csv.gz")
+    for path in sorted(folder.glob("*_hourly_*.csv.gz")):
+        city = path.name.split("_hourly_", 1)[1].removesuffix(".csv.gz")
         hourly = pd.read_csv(path, low_memory=False)
         for pollutant in pollutants:
             started = time.perf_counter()
@@ -319,6 +321,9 @@ def _add_colocation_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--input", type=Path, required=True, help="folder of hourly tables")
     parser.add_argument("--output", type=Path, required=True, help="folder for the tables")
     parser.add_argument("--pollutants", default="pm25,no2", help="comma-separated pollutants")
+    parser.add_argument(
+        "--anchor", action="store_true", help="anchor each unit on the other reference monitors"
+    )
 
 
 def _add_design_args(parser: argparse.ArgumentParser) -> None:

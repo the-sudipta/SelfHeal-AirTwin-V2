@@ -9,8 +9,10 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from airtwin.config import Config, ModelParams, load_config
 from airtwin.experiments.colocation import (
     ColocationSettings,
+    anchor_values,
     calibration_change,
     confusion,
     read_campaigns,
@@ -54,9 +56,12 @@ def test_calibration_change_ignores_low_reference_hours() -> None:
     assert calibration_change(estimate, reference, 5.0) == 36.0 / 30.0 - 1.0
 
 
-def test_the_twin_flags_and_corrects_the_unit_that_drifted_between_campaigns() -> None:
-    from airtwin.config import ModelParams, load_config
+UNITS = ["u1", "u2", "u3", "u4", "u5", "u6"]
+FIRST, DEPLOYMENT, SECOND = (0, 299), (300, 2499), (2500, 2799)
 
+
+def _config() -> Config:
+    """The default configuration with small, fast models."""
     cfg = load_config(Path(__file__).resolve().parents[1] / "configs" / "default.yaml")
     twin = replace(
         cfg.twin,
@@ -65,57 +70,93 @@ def test_the_twin_flags_and_corrects_the_unit_that_drifted_between_campaigns() -
         ),
         drift=replace(cfg.twin.drift, baseline_hours=200, smooth_hours=6, confirm_hours=12),
     )
-    cfg = replace(cfg, twin=twin)
-    units, hours = ["u1", "u2", "u3", "u4", "u5", "u6"], 2800
-    first, deployment, second = (0, 299), (300, 2499), (2500, 2799)
+    return replace(cfg, twin=twin)
+
+
+def _network(drifting: set[str], station: bool) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Hourly rows of six units (the ``drifting`` ones gain 40% from hour 1300) and their dates.
+
+    With ``station``, a reference monitor that never drifts records the regional level all the
+    time, as a row with no sensor values.
+    """
+    hours = 2800
     rng = np.random.default_rng(3)
     t = np.arange(hours)
     regional = 60 + 30 * np.sin(t / 37.0) + 15 * np.sin(t / 11.3) + rng.normal(0, 3, hours)
     index = pd.date_range(T0, periods=hours, freq="h")
+    weather = {"temperature": 15 + 5 * np.sin(t / 24.0), "humidity": 60 + 10 * np.cos(t / 24.0)}
     rows = []
-    for i, unit in enumerate(units):
-        at_site = (t >= deployment[0]) & (t <= deployment[1])
+    for i, unit in enumerate(UNITS):
+        at_site = (t >= DEPLOYMENT[0]) & (t <= DEPLOYMENT[1])
         truth = regional * np.where(at_site, 1 + 0.1 * i, 1.0) + rng.normal(0, 1.5, hours)
-        drift = np.where((unit == "u3") & (t >= 1300), 1.4, 1.0)
+        drift = np.where((unit in drifting) & (t >= 1300), 1.4, 1.0)
         raw = truth * (0.8 + 0.05 * i) * drift + rng.normal(0, 0.5, hours)
-        colocated = (t <= first[1]) | (t >= second[0])
+        colocated = (t <= FIRST[1]) | (t >= SECOND[0])
         rows.append(
             pd.DataFrame(
                 {
                     "timestamp": index,
                     "unit": unit,
                     "pm25": raw,
-                    "temperature": 15 + 5 * np.sin(t / 24.0),
-                    "humidity": 60 + 10 * np.cos(t / 24.0),
+                    **weather,
                     "ref_pm25": np.where(colocated, truth, np.nan),
                 }
             )
         )
-    hourly = pd.concat(rows, ignore_index=True)
+    if station:
+        monitor = regional + rng.normal(0, 1.0, hours)
+        rows.append(pd.DataFrame({"timestamp": index, "unit": "station", "ref_pm25": monitor}))
     dates = pd.DataFrame(
         {
-            "ASEs": units,
+            "ASEs": UNITS,
             **{
                 name: str(index[h])
                 for name, h in (
-                    ("First_Col_Start", first[0]),
-                    ("First_Col_End", first[1]),
-                    ("Deployment_Start", deployment[0]),
-                    ("Deployment_End", deployment[1]),
-                    ("Second_Col_Start", second[0]),
-                    ("Second_Col_End", second[1]),
+                    ("First_Col_Start", FIRST[0]),
+                    ("First_Col_End", FIRST[1]),
+                    ("Deployment_Start", DEPLOYMENT[0]),
+                    ("Deployment_End", DEPLOYMENT[1]),
+                    ("Second_Col_Start", SECOND[0]),
+                    ("Second_Col_End", SECOND[1]),
                 )
             },
         }
     )
+    return pd.concat(rows, ignore_index=True), dates
+
+
+def test_the_twin_flags_and_corrects_the_unit_that_drifted_between_campaigns() -> None:
+    hourly, dates = _network({"u3"}, station=False)
     settings = ColocationSettings(training_hours=400, min_pairs=100)
-    table = run_city(cfg, hourly, read_campaigns(dates), "pm25", settings)
-    assert sorted(table.unit) == units
+    table = run_city(_config(), hourly, read_campaigns(dates), "pm25", settings)
+    assert sorted(table.unit) == UNITS
     drifted = table.set_index("unit")
     assert list(table[table.drifted].unit) == ["u3"]
     assert drifted.loc["u3", "change"] > 0.3
     assert bool(drifted.loc["u3", "flagged"])
+    assert not table.anchored.any()
     assert drifted.loc["u3", "rmse_selfheal"] < 0.5 * drifted.loc["u3", "rmse_one_time"]
     summary = summarise(table.assign(city="test"))
     overall = summary["detection"].set_index("city").loc["all"]
     assert overall["recall"] == 1.0
+
+
+def test_the_anchor_finds_a_drift_that_the_whole_network_shares() -> None:
+    hourly, dates = _network(set(UNITS), station=True)
+    settings = ColocationSettings(training_hours=400, min_pairs=100, anchor=True)
+    table = run_city(_config(), hourly, read_campaigns(dates), "pm25", settings)
+    assert sorted(table.unit) == UNITS
+    assert table.drifted.all()
+    assert table.anchored.all()
+    assert table.flagged.all()
+    assert (table.rmse_selfheal < 0.5 * table.rmse_one_time).all()
+
+
+def test_the_anchor_values_leave_out_the_unit_itself() -> None:
+    times = pd.to_datetime(["2020-01-01 00:00", "2020-01-01 00:00", "2020-01-01 00:00"], utc=True)
+    hourly = pd.DataFrame(
+        {"timestamp": times, "unit": ["a", "b", "c"], "ref_no2": [10.0, 20.0, 60.0]}
+    )
+    anchors = anchor_values(hourly, "ref_no2", ["a", "c", "d"])
+    assert anchors.iloc[0].to_dict() == {"a": 40.0, "c": 15.0, "d": 20.0}
+    assert math.isfinite(anchors.iloc[0]["d"])

@@ -28,23 +28,52 @@ case "$task" in
     pytest -q -p no:cacheprovider || status=1
     exit "$status"
     ;;
-  colocation-senseurcity)
-    # real drift between the two co-location campaigns, on the hourly tables of an earlier run
-    data="$work/senseurcity-hourly"
+  prepare-airheritage)
+    # hourly tables of the fixed AirHeritage units, the mobile laboratory and the ARPAC stations
+    mkdir -p "$work/airheritage"
+    zenodo="https://zenodo.org/records/23504137/files"
+    curl -fL --retry 5 -o "$work/airheritage/fixed.zip" "$zenodo/NewFixedNodes.zip?download=1"
+    curl -fL --retry 5 -o "$work/airheritage/stations.zip" \
+      "$zenodo/Nearby_RegulatoryStations.zip?download=1"
+    # the ARPAC station files are in the old Excel format
+    python -m pip install --quiet "xlrd==2.0.1"
+    python -I "$here/prepare_airheritage.py" "$work/airheritage/fixed.zip" \
+      "$work/airheritage/stations.zip" "$out"
+    ;;
+  colocation-*)
+    # real drift between two co-location campaigns, on the hourly tables of an earlier run;
+    # colocation-<dataset> runs the configured twin, colocation-<dataset>-anchor adds the anchor
+    name="${task#colocation-}"
+    dataset="${name%-anchor}"
+    options=()
+    [ "$name" != "$dataset" ] && options=(--anchor)
+    case "$dataset" in
+      senseurcity)
+        source_run="${SENSEURCITY_HOURLY:-run-7/prepare-senseurcity}"
+        cities="Antwerp Oslo Zagreb"
+        marker="unit_locations.csv"
+        ;;
+      airheritage)
+        source_run="${AIRHERITAGE_HOURLY:-run-12/prepare-airheritage}"
+        cities="Portici1 Portici2"
+        marker="stations_layout.txt"
+        ;;
+      *) echo "unknown dataset: $dataset" >&2; exit 2 ;;
+    esac
+    data="$work/${dataset}-hourly"
     mkdir -p "$data"
-    base="https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/experiment-results"
-    base="$base/${SENSEURCITY_HOURLY:-run-7/prepare-senseurcity}"
+    base="https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/experiment-results/$source_run"
     # wait up to three hours for the run that prepares the tables to publish them
     for _ in $(seq 180); do
-      curl -fsI "$base/unit_locations.csv" >/dev/null 2>&1 && break
+      curl -fsI "$base/$marker" >/dev/null 2>&1 && break
       sleep 60
     done
-    for city in Antwerp Oslo Zagreb; do
-      curl -fsSL --retry 5 -o "$data/senseurcity_hourly_${city}.csv.gz" \
-        "$base/senseurcity_hourly_${city}.csv.gz"
+    for city in $cities; do
+      curl -fsSL --retry 5 -o "$data/${dataset}_hourly_${city}.csv.gz" \
+        "$base/${dataset}_hourly_${city}.csv.gz"
     done
     curl -fsSL --retry 5 -o "$data/metadata_dates.csv" "$base/metadata_dates.csv"
-    python -m airtwin.cli colocation --input "$data" --output "$out"
+    python -m airtwin.cli colocation --input "$data" --output "$out" "${options[@]}"
     ;;
   reproduce)
     # every experiment with the configured twin; the tables become the new reference

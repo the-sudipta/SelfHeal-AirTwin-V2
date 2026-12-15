@@ -1,5 +1,5 @@
 # One experiment task per line; pushing a change to this file on the research branch
 # starts the Experiments workflow. Outputs go to the experiment-results branch.
-reproduce
-colocation-senseurcity
+prepare-airheritage
+colocation-senseurcity-anchor
 checks
