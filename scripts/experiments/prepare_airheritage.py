@@ -168,7 +168,12 @@ def main(fixed_zip: Path, stations_zip: Path, out: Path) -> int:
             if parts[-1] in SKIPPED_STATION_FILES or parts[-1][:4] not in {"2021", "2022"}:
                 log.append(f"skipped {member}")
                 continue
-            hourly = station_hourly(archive.read(member), member, log)
+            try:
+                hourly = station_hourly(archive.read(member), member, log)
+            except (ImportError, ValueError) as error:
+                log.append(f"could not read {member}: {error}")
+                print(f"could not read {member}: {error}", flush=True)
+                continue
             monitors.append(hourly.assign(unit=STATIONS[parts[-3]]))
     stations = pd.concat(monitors, ignore_index=True) if monitors else pd.DataFrame()
     units = []

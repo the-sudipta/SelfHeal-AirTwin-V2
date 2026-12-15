@@ -35,8 +35,8 @@ case "$task" in
     curl -fL --retry 5 -o "$work/airheritage/fixed.zip" "$zenodo/NewFixedNodes.zip?download=1"
     curl -fL --retry 5 -o "$work/airheritage/stations.zip" \
       "$zenodo/Nearby_RegulatoryStations.zip?download=1"
-    # the ARPAC station files are in the old Excel format
-    python -m pip install --quiet "xlrd==2.0.1"
+    # the ARPAC station files are in the old Excel format, which pandas reads with calamine
+    python -m pip install --quiet "python-calamine>=0.3"
     python -I "$here/prepare_airheritage.py" "$work/airheritage/fixed.zip" \
       "$work/airheritage/stations.zip" "$out"
     ;;
@@ -54,7 +54,7 @@ case "$task" in
         marker="unit_locations.csv"
         ;;
       airheritage)
-        source_run="${AIRHERITAGE_HOURLY:-run-12/prepare-airheritage}"
+        source_run="${AIRHERITAGE_HOURLY:-run-13/prepare-airheritage}"
         cities="Portici1 Portici2"
         marker="stations_layout.txt"
         ;;
