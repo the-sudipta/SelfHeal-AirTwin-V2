@@ -47,6 +47,8 @@ from airtwin.twin.state import SensorKey
 METHODS = ("raw", "one_time", "rolling", "kalman", "selfheal")
 BASELINES = METHODS[:-1]
 MAX_WORKERS = 6
+STALL_SECONDS = 1200  # no single run takes this long; a longer wait means a stuck worker
+MAX_ATTEMPTS = 3  # fresh worker pools tried before giving up
 
 
 @dataclass(frozen=True)
@@ -591,13 +593,26 @@ def run_scenarios(
     try:
         if workers == 1:
             return [run_beijing(s) for s in scenarios]
-        results = []
-        with mp.get_context("fork").Pool(workers) as pool:
-            for i, r in enumerate(pool.imap(run_beijing, scenarios), start=1):
-                results.append(r)
-                if i % 10 == 0 or i == len(scenarios):
-                    progress(f"  {i}/{len(scenarios)} runs, {time.perf_counter() - started:.0f} s")
-        return results
+        results: list[RunResult] = []
+        for attempt in range(1, MAX_ATTEMPTS + 1):
+            remaining = scenarios[len(results) :]
+            try:
+                with mp.get_context("fork").Pool(workers) as pool:
+                    iterator = pool.imap(run_beijing, remaining)
+                    for _ in remaining:
+                        results.append(iterator.next(timeout=STALL_SECONDS))
+                        i = len(results)
+                        if i % 10 == 0 or i == len(scenarios):
+                            took = time.perf_counter() - started
+                            progress(f"  {i}/{len(scenarios)} runs, {took:.0f} s")
+                return results
+            except mp.TimeoutError:
+                # runs are deterministic, so the stuck ones are simply run again
+                progress(
+                    f"  no result for {STALL_SECONDS} s after {len(results)} runs; "
+                    f"restarting the workers (attempt {attempt} of {MAX_ATTEMPTS} failed)"
+                )
+        raise RuntimeError(f"{label}: workers stalled {MAX_ATTEMPTS} times")
     finally:
         _CONTEXT = None
 
