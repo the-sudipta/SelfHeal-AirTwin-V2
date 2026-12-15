@@ -21,6 +21,7 @@ Every choice here was fixed before any AirHeritage result was seen.
 
 from __future__ import annotations
 
+import datetime
 import io
 import re
 import sys
@@ -57,6 +58,7 @@ PAIRS = {
 }
 STATIONS = {"NA09": "ARPAC_NA09", "Portici": "ARPAC_Portici"}
 SKIPPED_STATION_FILES = {"2021_Portici_RilevatoErroreNO2.xls"}
+NO2_PPB_TO_UG = 1.91  # µg/m³ per ppb at 20 °C and 1013 hPa (EU reporting conditions)
 
 
 def unit_hourly(raw: bytes) -> pd.DataFrame:
@@ -112,10 +114,20 @@ def _find_header(sheet: pd.DataFrame) -> int | None:
     return None
 
 
-def station_hourly(raw: bytes, name: str, log: list[str]) -> pd.DataFrame:
-    """Hourly NO2 of one ARPAC station-year file, in UTC; empty when the layout is not found.
+def _as_duration(value: object) -> object:
+    """An hour cell as something ``pd.to_timedelta`` reads: a duration, or text such as 01:00:00."""
+    if isinstance(value, (pd.Timedelta, datetime.timedelta)):
+        return value
+    return str(value).strip()
 
-    The layout of every sheet is written to the log, so the parsing can be checked.
+
+def station_hourly(raw: bytes, name: str, log: list[str]) -> pd.DataFrame:
+    """Hourly NO2 of one ARPAC station-year file in µg/m³ and UTC.
+
+    ARPAC's "Dati" sheet has the day in the first column, the hour ending at that time
+    ("01:00:00" to "24:00:00", local standard time, UTC+1) in the second, a row naming each
+    pollutant and, two rows below, its unit. NO2 in ppb is converted with the EU factor at
+    20 °C. The layout of every sheet goes to the log, so the parsing can be checked.
     """
     sheets = pd.read_excel(io.BytesIO(raw), sheet_name=None, header=None)
     found = []
@@ -125,28 +137,25 @@ def station_hourly(raw: bytes, name: str, log: list[str]) -> pd.DataFrame:
         header = _find_header(sheet)
         if header is None:
             continue
-        body = sheet.iloc[header + 1 :].reset_index(drop=True)
-        names = [str(v) for v in sheet.iloc[header]]
-        no2 = [i for i, v in enumerate(names) if re.search(r"NO2|NO 2|biossido", v, re.I)]
-        dates = None
-        hour = None
-        for i in range(body.shape[1]):
-            parsed = pd.to_datetime(body.iloc[:, i], errors="coerce", dayfirst=True)
-            plausible = parsed.dt.year.between(2018, 2023).mean() > 0.5
-            if plausible and dates is None and i not in no2:
-                dates = parsed
-            elif re.search(r"^ora|hour|^h$", names[i].strip(), re.I) and hour is None:
-                hour = pd.to_numeric(body.iloc[:, i], errors="coerce")
-        if dates is None or not no2:
+        names = [str(v).strip() for v in sheet.iloc[header]]
+        no2 = next((i for i, v in enumerate(names) if v.upper() == "NO2"), None)
+        if no2 is None:
             continue
-        local = dates if hour is None else dates.dt.normalize() + pd.to_timedelta(hour - 1, "h")
-        # ARPAC records hours in local standard time (UTC+1)
-        times = (local - pd.Timedelta(hours=1)).dt.tz_localize("UTC")
-        value = pd.to_numeric(body.iloc[:, no2[0]], errors="coerce")
-        found.append(pd.DataFrame({"timestamp": times, "ref_no2": value}).dropna())
+        unit = str(sheet.iat[header + 2, no2]) if header + 2 < len(sheet) else ""
+        factor = NO2_PPB_TO_UG if "ppb" in unit.lower() else 1.0
+        body = sheet.iloc[header + 3 :]
+        days = pd.to_datetime(body.iloc[:, 0], errors="coerce")
+        ending = pd.to_timedelta(body.iloc[:, 1].map(_as_duration), errors="coerce")
+        # a midnight read as 00:00 closes the day, like 24:00
+        ending = ending.where(ending > pd.Timedelta(0), pd.Timedelta(hours=24))
+        local_start = days + ending - pd.Timedelta(hours=1)
+        times = (local_start - pd.Timedelta(hours=1)).dt.tz_localize("UTC")
+        value = pd.to_numeric(body.iloc[:, no2], errors="coerce") * factor
+        frame = pd.DataFrame({"timestamp": times, "ref_no2": value}).dropna()
+        found.append(frame)
         log.append(
-            f"parsed {name} / {sheet_name}: column {names[no2[0]]!r}, "
-            f"hour column {hour is not None}, {len(found[-1])} hours"
+            f"parsed {name} / {sheet_name}: NO2 in {unit.strip()!r} (x{factor}), "
+            f"{len(frame)} hours, {frame['timestamp'].min()} to {frame['timestamp'].max()}"
         )
     if not found:
         return pd.DataFrame(columns=["timestamp", "ref_no2"])

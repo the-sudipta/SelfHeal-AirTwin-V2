@@ -54,7 +54,7 @@ case "$task" in
         marker="unit_locations.csv"
         ;;
       airheritage)
-        source_run="${AIRHERITAGE_HOURLY:-run-13/prepare-airheritage}"
+        source_run="${AIRHERITAGE_HOURLY:-run-14/prepare-airheritage}"
         cities="Portici1 Portici2"
         marker="stations_layout.txt"
         ;;
