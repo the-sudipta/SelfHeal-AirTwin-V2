@@ -383,6 +383,10 @@ class TwinEngine:
             settings.use_trend if use_trend is None else use_trend,
         )
 
+    def correction(self, key: SensorKey) -> Correction:
+        """The correction the twin applies to one sensor right now."""
+        return self._healers[key].correction
+
     def mark_recalibrated(self, key: SensorKey) -> TwinEvent:
         """The physical sensor was serviced: clear its correction, detector and history."""
         if key not in self._healers.healers:

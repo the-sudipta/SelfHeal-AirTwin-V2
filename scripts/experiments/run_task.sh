@@ -28,6 +28,19 @@ case "$task" in
     pytest -q -p no:cacheprovider || status=1
     exit "$status"
     ;;
+  colocation-senseurcity)
+    # real drift between the two co-location campaigns, on the hourly tables of an earlier run
+    data="$work/senseurcity-hourly"
+    mkdir -p "$data"
+    base="https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/experiment-results"
+    base="$base/${SENSEURCITY_HOURLY:-run-7/prepare-senseurcity}"
+    for city in Antwerp Oslo Zagreb; do
+      curl -fsSL --retry 5 -o "$data/senseurcity_hourly_${city}.csv.gz" \
+        "$base/senseurcity_hourly_${city}.csv.gz"
+    done
+    curl -fsSL --retry 5 -o "$data/metadata_dates.csv" "$base/metadata_dates.csv"
+    python -m airtwin.cli colocation --input "$data" --output "$out"
+    ;;
   design-one-*)
     # one design candidate per machine, so a slow candidate cannot hold up the others
     python -m airtwin.cli download

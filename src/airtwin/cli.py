@@ -20,7 +20,7 @@ from airtwin.config import STREAM_BACKENDS, Config, ConfigError, load_config
 from airtwin.data import beijing_loader, uci_loader
 from airtwin.data.datasets import BEIJING_KEY, UCI_KEY, load_long
 from airtwin.data.download import ChecksumError, download_all, verify_all
-from airtwin.experiments import design, online, report, runner, transfer
+from airtwin.experiments import colocation, design, online, report, runner, transfer
 from airtwin.experiments.verify import MAX_REPORTED, sha256sums, verify_results
 from airtwin.stream import create_stream
 from airtwin.stream.interface import StreamError, StreamSource
@@ -273,6 +273,54 @@ def _design(cfg: Config, args: argparse.Namespace) -> int:
     return 0
 
 
+def _colocation(cfg: Config, args: argparse.Namespace) -> int:
+    """Score the twin on real drift between two co-location campaigns (SensEURCity layout).
+
+    ``--input`` holds ``senseurcity_hourly_<City>.csv.gz`` per city and ``metadata_dates.csv``.
+    """
+    folder: Path = args.input
+    dates = pd.read_csv(folder / "metadata_dates.csv", encoding="latin-1")
+    campaigns = colocation.read_campaigns(dates)
+    settings = colocation.ColocationSettings()
+    pollutants = [p for p in args.pollutants.split(",") if p]
+    tables = []
+    for path in sorted(folder.glob("senseurcity_hourly_*.csv.gz")):
+        city = path.name.removeprefix("senseurcity_hourly_").removesuffix(".csv.gz")
+        hourly = pd.read_csv(path, low_memory=False)
+        for pollutant in pollutants:
+            started = time.perf_counter()
+            units = colocation.run_city(cfg, hourly, campaigns, pollutant, settings)
+            took = time.perf_counter() - started
+            print(f"colocation {city} {pollutant}: {len(units)} units in {took:.0f} s", flush=True)
+            if not units.empty:
+                tables.append(units.assign(city=city))
+    if not tables:
+        print("colocation: no usable units", file=sys.stderr)
+        return 1
+    units = pd.concat(tables, ignore_index=True)
+    summary = colocation.summarise(units)
+    written = runner.write_tables(
+        args.output,
+        {
+            "tables/colocation_units.csv": units,
+            "tables/colocation_detection.csv": summary["detection"],
+            "tables/colocation_errors.csv": summary["errors"],
+        },
+    )
+    for path in written:
+        print(f"colocation: wrote {path}")
+    print(summary["detection"].round(3).to_string(index=False))
+    print(summary["errors"].round(3).to_string(index=False))
+    return 0
+
+
+def _add_colocation_args(parser: argparse.ArgumentParser) -> None:
+    """Options of the colocation command."""
+    parser.add_argument("--input", type=Path, required=True, help="folder of hourly tables")
+    parser.add_argument("--output", type=Path, required=True, help="folder for the tables")
+    parser.add_argument("--pollutants", default="pm25,no2", help="comma-separated pollutants")
+
+
 def _add_design_args(parser: argparse.ArgumentParser) -> None:
     """Options of the design command."""
     _add_experiment_args(parser)
@@ -339,6 +387,11 @@ COMMANDS: dict[str, tuple[str, Handler, Callable[[argparse.ArgumentParser], None
         "run only the design study on Beijing year 2 (all or some candidates)",
         _design,
         _add_design_args,
+    ),
+    "colocation": (
+        "score the twin on real drift between two co-location campaigns",
+        _colocation,
+        _add_colocation_args,
     ),
     "transfer": (
         "run only the transfer test: the unchanged twin on another city's network",
