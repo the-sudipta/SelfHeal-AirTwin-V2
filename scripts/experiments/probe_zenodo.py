@@ -51,9 +51,7 @@ def describe_table(name: str, raw: bytes) -> list[str]:
     return [*lines, ""]
 
 
-def probe_zip(
-    archive: zipfile.ZipFile, label: str, members: list[str], report: list[str]
-) -> int:
+def probe_zip(archive: zipfile.ZipFile, label: str, members: list[str], report: list[str]) -> int:
     """List an archive, describe its text files and open nested archives; return tables done."""
     tables = 0
     infos = archive.infolist()
