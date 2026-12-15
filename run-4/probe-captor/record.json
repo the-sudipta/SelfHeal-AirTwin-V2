@@ -1,0 +1,136 @@
+{
+  "created": "2025-11-28T14:26:45.324562+00:00",
+  "modified": "2025-11-28T14:26:45.632303+00:00",
+  "id": 17751285,
+  "conceptrecid": "17751284",
+  "doi": "10.5281/zenodo.17751285",
+  "conceptdoi": "10.5281/zenodo.17751284",
+  "doi_url": "https://doi.org/10.5281/zenodo.17751285",
+  "metadata": {
+    "title": "Data set: Long-term deployment of low-cost sensor IoT CAPTOR nodes measuring O3 and NO2 in Barcelona (2022-2024)",
+    "doi": "10.5281/zenodo.17751285",
+    "publication_date": "2025-11-28",
+    "description": "<p>This data set corresponds to a low-cost Internet of Things (IoT) sensor deployment with three sensors at three locations in the city of Barcelona, measuring ozone (O\u2083), nitrogen dioxide (NO\u2082), temperature (T) and relative humidity (RH) during the period July 2022 to February 2024. This long-term deployment can therefore be used to evaluate sensor data processing techniques, as well as for exposure studies. The IoT nodes included two Alphasense electrochemical sensors measuring O\u2083 and NO\u2082, as well as a DHT sensor measuring temperature and relative humidity, collecting hourly measures. This deployment was funded by MCIN/AEI by a DIDEROT project (PID2022-138155OB-I00 funded by MCIN/AEI/ 10.13039/501100011033) and AGAUR project (2021SGR-01059).</p>\n<p>The three sensors were collocated with reference stations at \"Gala Placidia\", \"Palau Reial\", and \"Avenida Roma\" (more details on the sites are available in the Readme.txt file). Ground-truth values can be found at Generalitat de Catalunya webpage: https://mediambient.gencat.cat/ca/05_ambits_dactuacio/atmosfera/qualitat_de_laire/vols-saber-que-respires/descarrega-de-dades/.</p>\n<p>We have also included a calibrated version of the data ('_calibrated_NN.csv'), for which a feed-forward neural network (FFNN) was employed to calibrate the O\u2083 and NO\u2082 sensors. Two extra columns representing the estimated O\u2083 and NO\u2082 values have been added. Regarding the sensor calibration methodology, we used the first month of deployment to calibrate the sensors, and we used the same model for the remainder of the deployment (&gt;1.5 years). We cannot guarantee accurate estimations over such a long period. For more details on general sensor calibration, please refer to the following reference: \"A data-driven framework for air quality sensor networks, Ferrer-Cid et al. 2024\", \"A comparative study of calibration methods for low-cost ozone sensors in IoT platforms, Ferrer-Cid et al. 2019\", \"Sampling trade-offs in duty-cycled systems for air quality low-cost sensors, Ferrer-Cid et al. 2022\".</p>",
+    "access_right": "open",
+    "creators": [
+      {
+        "name": "Ferrer-Cid, Pau",
+        "affiliation": "Universitat Polit\u00e8cnica de Catalunya",
+        "orcid": "0000-0003-2112-8516"
+      },
+      {
+        "name": "Rojas-Sanchez, Camilo E.",
+        "affiliation": "Universitat Polit\u00e8cnica de Catalunya",
+        "orcid": "0009-0002-7914-2521"
+      },
+      {
+        "name": "Barcelo-Ordinas, Jose M.",
+        "affiliation": "Universitat Polit\u00e8cnica de Catalunya",
+        "orcid": "0000-0002-9738-2425"
+      },
+      {
+        "name": "Garcia-Vidal, Jorge",
+        "affiliation": "Universitat Polit\u00e8cnica de Catalunya",
+        "orcid": "0000-0001-5969-1182"
+      }
+    ],
+    "keywords": [
+      "Low-cost sensors",
+      "Sensor Calibration",
+      "Electrochemical Sensors",
+      "O3",
+      "NO2"
+    ],
+    "version": "1.0",
+    "references": [
+      "Ferrer-Cid, P., Paredes-Ahumada, J. A., Allka, X., Guerrero-Zapata, M., Barcelo-Ordinas, J. M., & Garcia-Vidal, J. (2024). A data-driven framework for air quality sensor networks. IEEE Internet of Things Magazine, 7(1), 128-134. https://doi.org/10.1109/IOTM.001.2300112",
+      "Ferrer-Cid, P., Barcelo-Ordinas, J. M., Garcia-Vidal, J., Ripoll, A., & Viana, M. (2019). A comparative study of calibration methods for low-cost ozone sensors in IoT platforms. IEEE Internet of Things Journal, 6(6), 9563-9571. https://doi.org/10.1109/JIOT.2019.2929594",
+      "Ferrer-Cid, P., Garcia-Calvete, J., Main-Nadal, A., Ye, Z., Barcelo-Ordinas, J. M., & Garcia-Vidal, J. (2022). Sampling trade-offs in duty-cycled systems for air quality low-cost sensors. Sensors, 22(10), 3964. https://doi.org/10.3390/s22103964"
+    ],
+    "resource_type": {
+      "title": "Dataset",
+      "type": "dataset"
+    },
+    "license": {
+      "id": "cc-by-4.0"
+    },
+    "relations": {
+      "version": [
+        {
+          "index": 0,
+          "is_last": true,
+          "parent": {
+            "pid_type": "recid",
+            "pid_value": "17751284"
+          }
+        }
+      ]
+    }
+  },
+  "title": "Data set: Long-term deployment of low-cost sensor IoT CAPTOR nodes measuring O3 and NO2 in Barcelona (2022-2024)",
+  "links": {
+    "self": "https://zenodo.org/api/records/17751285",
+    "self_html": "https://zenodo.org/records/17751285",
+    "preview_html": "https://zenodo.org/records/17751285?preview=1",
+    "doi": "https://doi.org/10.5281/zenodo.17751285",
+    "self_doi": "https://doi.org/10.5281/zenodo.17751285",
+    "self_doi_html": "https://zenodo.org/doi/10.5281/zenodo.17751285",
+    "reserve_doi": "https://zenodo.org/api/records/17751285/draft/pids/doi",
+    "parent": "https://zenodo.org/api/records/17751284",
+    "parent_html": "https://zenodo.org/records/17751284",
+    "parent_doi": "https://doi.org/10.5281/zenodo.17751284",
+    "parent_doi_html": "https://zenodo.org/doi/10.5281/zenodo.17751284",
+    "self_iiif_manifest": "https://zenodo.org/api/iiif/record:17751285/manifest",
+    "self_iiif_sequence": "https://zenodo.org/api/iiif/record:17751285/sequence/default",
+    "files": "https://zenodo.org/api/records/17751285/files",
+    "media_files": "https://zenodo.org/api/records/17751285/media-files",
+    "latest": "https://zenodo.org/api/records/17751285/versions/latest",
+    "latest_html": "https://zenodo.org/records/17751285/latest",
+    "versions": "https://zenodo.org/api/records/17751285/versions",
+    "draft": "https://zenodo.org/api/records/17751285/draft",
+    "access_links": "https://zenodo.org/api/records/17751285/access/links",
+    "access_grants": "https://zenodo.org/api/records/17751285/access/grants",
+    "access_users": "https://zenodo.org/api/records/17751285/access/users",
+    "access_request": "https://zenodo.org/api/records/17751285/access/request",
+    "access": "https://zenodo.org/api/records/17751285/access",
+    "communities": "https://zenodo.org/api/records/17751285/communities",
+    "communities-suggestions": "https://zenodo.org/api/records/17751285/communities-suggestions",
+    "request_deletion": "https://zenodo.org/api/records/17751285/request-deletion",
+    "file_modification": "https://zenodo.org/api/records/17751285/file-modification",
+    "quota_increase": "https://zenodo.org/api/records/17751285/quota-increase",
+    "requests": "https://zenodo.org/api/records/17751285/requests"
+  },
+  "updated": "2025-11-28T14:26:45.632303+00:00",
+  "recid": "17751285",
+  "revision": 4,
+  "files": [
+    {
+      "id": "8e793892-ccfe-44c1-8b77-6d4fbcbca1a6",
+      "key": "Dataset_CAPTOR_2022_2024.zip",
+      "size": 1793492,
+      "checksum": "md5:65aa423078deefde06cbec5e9225d67d",
+      "links": {
+        "self": "https://zenodo.org/api/records/17751285/files/Dataset_CAPTOR_2022_2024.zip/content"
+      }
+    }
+  ],
+  "swh": {},
+  "owners": [
+    {
+      "id": "270682"
+    }
+  ],
+  "status": "published",
+  "stats": {
+    "downloads": 81,
+    "unique_downloads": 77,
+    "views": 136,
+    "unique_views": 124,
+    "version_downloads": 81,
+    "version_unique_downloads": 77,
+    "version_unique_views": 124,
+    "version_views": 136
+  },
+  "state": "done",
+  "submitted": true
+}
