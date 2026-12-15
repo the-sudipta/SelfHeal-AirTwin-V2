@@ -1,0 +1,17 @@
+variant,metric,pairs,statistic,p_value,effect_size_full_better
+no_neighbours,rmse_drifted_selfheal,30,0,1.862645149e-09,1
+no_neighbours,f1,30,53,0.0002168133415,0.7720430108
+no_weather,rmse_drifted_selfheal,30,174,0.2366523445,-0.2516129032
+no_weather,f1,30,99,0.8223490468,0.05714285714
+with_cusum,rmse_drifted_selfheal,30,76,0.0007978975773,-0.6731182796
+with_cusum,f1,30,0,1.733306644e-06,1
+cusum_only,rmse_drifted_selfheal,30,76,0.0007978975773,-0.6731182796
+cusum_only,f1,30,0,1.733306644e-06,1
+no_self_healing,rmse_drifted_selfheal,30,0,1.862645149e-09,1
+no_self_healing,f1,30,11,1.22730452e-05,0.9458128079
+no_tracking,rmse_drifted_selfheal,30,0,1.862645149e-09,1
+no_tracking,f1,30,67.5,0.2680531087,0.2894736842
+linear_fit,rmse_drifted_selfheal,30,0,1.862645149e-09,1
+linear_fit,f1,30,43,0.03615857515,0.5473684211
+no_trust_substitution,rmse_drifted_selfheal,30,152,0.1003973559,0.3462365591
+no_trust_substitution,f1,30,0,1.726772766e-06,1

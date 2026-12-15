@@ -1,0 +1,227 @@
+task=reproduce out=/home/runner/work/SelfHeal-AirTwin-V2/SelfHeal-AirTwin-V2/out work=/mnt/work cpus=1
+uci_air_quality: downloaded, sha256 d4a64013fb385288a8a48d9d193ca7079b2e1bbddf6f8d458feb8c08ab2b8a2a OK
+beijing_multisite: downloaded, sha256 b04da438b2f331ac0ffd45aebdfec0d20d2367feb5f6948c4b1f7ce1191e33c4 OK
+uci: done in 5 s
+beijing: 6 runs on 6 worker processes
+  6/6 runs, 88 s
+design ewma6: 3 runs on 3 worker processes
+  3/3 runs, 16 s
+design ratio_track_l10_q7: 3 runs on 3 worker processes
+  3/3 runs, 16 s
+transfer: 3 runs on 3 worker processes
+  3/3 runs, 9 s
+backend  hours  sensors  readings  seconds  readings_per_s  ms_per_cycle
+ memory   2000       12     24000    2.169         11064.9         1.085
+report: 18 figure files in /home/runner/work/SelfHeal-AirTwin-V2/SelfHeal-AirTwin-V2/results/smoke/figures
+reproduce: 16 tables in 172 s
+reference tables written to /home/runner/work/SelfHeal-AirTwin-V2/SelfHeal-AirTwin-V2/results/reference/smoke
+uci: done in 5 s
+beijing: 400 runs on 6 worker processes
+  10/400 runs, 167 s
+  20/400 runs, 321 s
+  30/400 runs, 427 s
+  40/400 runs, 576 s
+  50/400 runs, 716 s
+  60/400 runs, 851 s
+  70/400 runs, 992 s
+  80/400 runs, 1104 s
+  90/400 runs, 1264 s
+  100/400 runs, 1383 s
+  110/400 runs, 1477 s
+  120/400 runs, 1607 s
+  130/400 runs, 1753 s
+  140/400 runs, 1853 s
+  150/400 runs, 1982 s
+  160/400 runs, 2107 s
+  170/400 runs, 2214 s
+  180/400 runs, 2364 s
+  190/400 runs, 2462 s
+  200/400 runs, 2592 s
+  210/400 runs, 2735 s
+  220/400 runs, 2817 s
+  230/400 runs, 2961 s
+  240/400 runs, 3099 s
+  250/400 runs, 3187 s
+  260/400 runs, 3327 s
+  270/400 runs, 3456 s
+  280/400 runs, 3563 s
+  290/400 runs, 3709 s
+  300/400 runs, 3821 s
+  310/400 runs, 3935 s
+  320/400 runs, 4073 s
+  330/400 runs, 4195 s
+  340/400 runs, 4304 s
+  350/400 runs, 4440 s
+  360/400 runs, 4565 s
+  370/400 runs, 4684 s
+  380/400 runs, 4810 s
+  390/400 runs, 4943 s
+  400/400 runs, 5028 s
+design ewma8_cusum30: 30 runs on 6 worker processes
+  10/30 runs, 55 s
+  20/30 runs, 104 s
+  30/30 runs, 136 s
+design confirm72: 30 runs on 6 worker processes
+  10/30 runs, 55 s
+  20/30 runs, 108 s
+  30/30 runs, 135 s
+design confirm168: 30 runs on 6 worker processes
+  10/30 runs, 54 s
+  20/30 runs, 107 s
+  30/30 runs, 135 s
+design smooth72: 30 runs on 6 worker processes
+  10/30 runs, 52 s
+  20/30 runs, 99 s
+  30/30 runs, 128 s
+design confirm72_smooth72: 30 runs on 6 worker processes
+  10/30 runs, 55 s
+  20/30 runs, 104 s
+  30/30 runs, 133 s
+design confirm168_smooth72: 30 runs on 6 worker processes
+  10/30 runs, 54 s
+  20/30 runs, 105 s
+  30/30 runs, 136 s
+design cusum60: 30 runs on 6 worker processes
+  10/30 runs, 55 s
+  20/30 runs, 105 s
+  30/30 runs, 134 s
+design cusum120: 30 runs on 6 worker processes
+  10/30 runs, 54 s
+  20/30 runs, 110 s
+  30/30 runs, 135 s
+design cusum120_confirm72: 30 runs on 6 worker processes
+  10/30 runs, 54 s
+  20/30 runs, 102 s
+  30/30 runs, 137 s
+design ewma8: 30 runs on 6 worker processes
+  10/30 runs, 56 s
+  20/30 runs, 101 s
+  30/30 runs, 136 s
+design ewma6: 30 runs on 6 worker processes
+  10/30 runs, 55 s
+  20/30 runs, 103 s
+  30/30 runs, 135 s
+design ewma5: 30 runs on 6 worker processes
+  10/30 runs, 56 s
+  20/30 runs, 106 s
+  30/30 runs, 134 s
+design ewma6_confirm72: 30 runs on 6 worker processes
+  10/30 runs, 53 s
+  20/30 runs, 103 s
+  30/30 runs, 135 s
+design ewma6_smooth72: 30 runs on 6 worker processes
+  10/30 runs, 57 s
+  20/30 runs, 107 s
+  30/30 runs, 139 s
+design ratio: 30 runs on 6 worker processes
+  10/30 runs, 54 s
+  20/30 runs, 105 s
+  30/30 runs, 135 s
+design track: 30 runs on 6 worker processes
+  10/30 runs, 54 s
+  20/30 runs, 104 s
+  30/30 runs, 137 s
+design ratio_track_q5: 30 runs on 6 worker processes
+  10/30 runs, 56 s
+  20/30 runs, 108 s
+  30/30 runs, 138 s
+design ratio_track_q6: 30 runs on 6 worker processes
+  10/30 runs, 55 s
+  20/30 runs, 109 s
+  30/30 runs, 136 s
+design ratio_track_q7: 30 runs on 6 worker processes
+  10/30 runs, 56 s
+  20/30 runs, 108 s
+  30/30 runs, 136 s
+design ratio_track_l10: 30 runs on 6 worker processes
+  10/30 runs, 54 s
+  20/30 runs, 106 s
+  30/30 runs, 133 s
+design ratio_track_l20: 30 runs on 6 worker processes
+  10/30 runs, 53 s
+  20/30 runs, 105 s
+  30/30 runs, 135 s
+design ratio_track_l10_q7: 30 runs on 6 worker processes
+  10/30 runs, 53 s
+  20/30 runs, 106 s
+  30/30 runs, 134 s
+design ratio_track_l10_e5: 30 runs on 6 worker processes
+  10/30 runs, 55 s
+  20/30 runs, 105 s
+  30/30 runs, 138 s
+design ratio_track_l10_e8: 30 runs on 6 worker processes
+  10/30 runs, 56 s
+  20/30 runs, 105 s
+  30/30 runs, 136 s
+design linear_track_l10: 30 runs on 6 worker processes
+  10/30 runs, 53 s
+  20/30 runs, 108 s
+  30/30 runs, 135 s
+design v4_effect15: 30 runs on 6 worker processes
+  10/30 runs, 56 s
+  20/30 runs, 104 s
+  30/30 runs, 137 s
+design v4_effect20: 30 runs on 6 worker processes
+  10/30 runs, 56 s
+  20/30 runs, 106 s
+  30/30 runs, 136 s
+design v4_improve45: 30 runs on 6 worker processes
+  10/30 runs, 55 s
+  20/30 runs, 105 s
+  30/30 runs, 137 s
+design v4_effect15_imp45: 30 runs on 6 worker processes
+  10/30 runs, 55 s
+  20/30 runs, 105 s
+  30/30 runs, 135 s
+design v4_common: 30 runs on 6 worker processes
+  10/30 runs, 55 s
+  20/30 runs, 109 s
+  30/30 runs, 140 s
+design v4_common_effect15: 30 runs on 6 worker processes
+  10/30 runs, 56 s
+  20/30 runs, 104 s
+  30/30 runs, 140 s
+design v4_confirm48: 30 runs on 6 worker processes
+  10/30 runs, 56 s
+  20/30 runs, 102 s
+  30/30 runs, 134 s
+design v4_common_confirm48: 30 runs on 6 worker processes
+  10/30 runs, 55 s
+  20/30 runs, 110 s
+  30/30 runs, 139 s
+design v4_effect15_conf48: 30 runs on 6 worker processes
+  10/30 runs, 52 s
+  20/30 runs, 102 s
+  30/30 runs, 133 s
+design v4_all_conf48: 30 runs on 6 worker processes
+  10/30 runs, 56 s
+  20/30 runs, 111 s
+  30/30 runs, 142 s
+design v4_limit7: 30 runs on 6 worker processes
+  10/30 runs, 56 s
+  20/30 runs, 107 s
+  30/30 runs, 136 s
+design v4_common_limit7: 30 runs on 6 worker processes
+  10/30 runs, 58 s
+  20/30 runs, 114 s
+  30/30 runs, 140 s
+transfer: 90 runs on 6 worker processes
+  10/90 runs, 31 s
+  20/90 runs, 60 s
+  30/90 runs, 77 s
+  40/90 runs, 108 s
+  50/90 runs, 138 s
+  60/90 runs, 157 s
+  70/90 runs, 182 s
+  80/90 runs, 210 s
+  90/90 runs, 230 s
+backend  hours  sensors  readings  seconds  readings_per_s  ms_per_cycle
+ memory   2000       12     24000    2.107         11392.6         1.053
+report: 20 figure files in /home/runner/work/SelfHeal-AirTwin-V2/SelfHeal-AirTwin-V2/results/figures
+report: README.md results block updated
+report: site/data/replay.json updated
+reproduce: 16 tables in 10340 s
+reference tables written to /home/runner/work/SelfHeal-AirTwin-V2/SelfHeal-AirTwin-V2/results/reference/full
+report: 20 figure files in /home/runner/work/SelfHeal-AirTwin-V2/SelfHeal-AirTwin-V2/results/figures
+report: README.md results block updated
+report: site/data/replay.json updated
