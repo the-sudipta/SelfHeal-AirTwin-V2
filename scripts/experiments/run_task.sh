@@ -28,6 +28,11 @@ case "$task" in
     pytest -q -p no:cacheprovider || status=1
     exit "$status"
     ;;
+  design-one-*)
+    # one design candidate per machine, so a slow candidate cannot hold up the others
+    python -m airtwin.cli download
+    python -m airtwin.cli design --candidates "${task#design-one-}" --output "$out"
+    ;;
   design-v4-*)
     # the v4 design study on Beijing year 2, split into groups that run on separate machines
     case "$task" in
