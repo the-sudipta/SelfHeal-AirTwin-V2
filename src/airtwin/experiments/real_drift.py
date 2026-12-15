@@ -192,7 +192,7 @@ def _one_time(raw: pd.Series, reference: pd.Series, calibration: pd.Series) -> p
     if ok.sum() < 2:
         return pd.Series(np.nan, index=raw.index)
     a, b = np.polyfit(raw[ok].to_numpy(), reference[ok].to_numpy(), 1)
-    return a * raw + b
+    return pd.Series(float(a) * raw.to_numpy(dtype=float) + float(b), index=raw.index)
 
 
 def run_real_network(
@@ -251,7 +251,7 @@ def run_real_network(
         drifting = pd.Series(False, index=times)
         for e in episodes:
             if e.key == key:
-                drifting |= (times >= e.onset) & (times <= e.end)
+                drifting |= (times >= pd.Timestamp(e.onset)) & (times <= pd.Timestamp(e.end))
         methods = {
             "raw": raw[key],
             "one_time": _one_time(raw[key], truth, calibration),
