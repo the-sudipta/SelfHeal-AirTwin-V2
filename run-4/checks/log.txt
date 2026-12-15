@@ -1,0 +1,24 @@
+task=checks out=/home/runner/work/SelfHeal-AirTwin-V2/SelfHeal-AirTwin-V2/out work=/mnt/work cpus=4
+All checks passed!
+--- scripts/experiments/probe_zenodo.py
++++ scripts/experiments/probe_zenodo.py
+@@ -51,9 +51,7 @@
+     return [*lines, ""]
+ 
+ 
+-def probe_zip(
+-    archive: zipfile.ZipFile, label: str, members: list[str], report: list[str]
+-) -> int:
++def probe_zip(archive: zipfile.ZipFile, label: str, members: list[str], report: list[str]) -> int:
+     """List an archive, describe its text files and open nested archives; return tables done."""
+     tables = 0
+     infos = archive.infolist()
+
+1 file would be reformatted, 89 files already formatted
+Success: no issues found in 39 source files
+........................................................................ [ 38%]
+..........................................s............................. [ 77%]
+..........................................                               [100%]
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_kafka_stream.py:182: needs a running Kafka broker (set AIRTWIN_KAFKA_TEST_BOOTSTRAP)
+185 passed, 1 skipped in 13.55s
