@@ -34,6 +34,11 @@ case "$task" in
     mkdir -p "$data"
     base="https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/experiment-results"
     base="$base/${SENSEURCITY_HOURLY:-run-7/prepare-senseurcity}"
+    # wait up to three hours for the run that prepares the tables to publish them
+    for _ in $(seq 180); do
+      curl -fsI "$base/unit_locations.csv" >/dev/null 2>&1 && break
+      sleep 60
+    done
     for city in Antwerp Oslo Zagreb; do
       curl -fsSL --retry 5 -o "$data/senseurcity_hourly_${city}.csv.gz" \
         "$base/senseurcity_hourly_${city}.csv.gz"
