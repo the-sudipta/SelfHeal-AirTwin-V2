@@ -12,5 +12,18 @@ case "$task" in
   probe-senseurcity) python "$here/probe_zenodo.py" 17858205 "$work" "$out" ;;
   probe-airheritage) python "$here/probe_zenodo.py" 23504137 "$work" "$out" ;;
   probe-captor) python "$here/probe_zenodo.py" 17751285 "$work" "$out" ;;
+  design-v4-*)
+    # the v4 design study on Beijing year 2, split into groups that run on separate machines
+    case "$task" in
+      design-v4-0) names="ratio_track_l10_q7" ;;
+      design-v4-1) names="v4_effect15,v4_effect20,v4_improve45" ;;
+      design-v4-2) names="v4_effect15_imp45,v4_common,v4_common_effect15" ;;
+      design-v4-3) names="v4_confirm48,v4_common_confirm48,v4_effect15_conf48" ;;
+      design-v4-4) names="v4_all_conf48,v4_limit7,v4_common_limit7" ;;
+      *) echo "unknown design group: ${task}" >&2; exit 2 ;;
+    esac
+    python -m airtwin.cli download
+    python -m airtwin.cli design --candidates "$names" --output "$out"
+    ;;
   *) echo "unknown task: ${task}" >&2; exit 2 ;;
 esac

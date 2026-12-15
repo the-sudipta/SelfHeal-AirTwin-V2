@@ -257,6 +257,29 @@ def _transfer(cfg: Config, args: argparse.Namespace) -> int:
     return 0
 
 
+def _design(cfg: Config, args: argparse.Namespace) -> int:
+    """Run only the design study on Beijing year 2, for all or some candidates.
+
+    The table goes to ``<output>/tables/design.csv``, so separate machines can each run a
+    share of the candidates and the shares can be joined afterwards.
+    """
+    verify_all(cfg.data)
+    names = [n for n in args.candidates.split(",") if n] if args.candidates else None
+    table = design.run_design(cfg, args.smoke, names=names)
+    output = args.output or _result_dirs(cfg, args.smoke)[0]
+    for path in runner.write_tables(output, {"tables/design.csv": table}):
+        print(f"design: wrote {path}")
+    print(table[["candidate", "recall", "precision", "f1"]].to_string(index=False))
+    return 0
+
+
+def _add_design_args(parser: argparse.ArgumentParser) -> None:
+    """Options of the design command."""
+    _add_experiment_args(parser)
+    parser.add_argument("--candidates", default="", help="comma-separated candidate names")
+    parser.add_argument("--output", type=Path, default=None, help="folder for the table")
+
+
 def _add_experiment_args(parser: argparse.ArgumentParser) -> None:
     """Options shared by reproduce, verify and report."""
     parser.add_argument("--smoke", action="store_true", help="the small seeded CI slice")
@@ -311,6 +334,11 @@ COMMANDS: dict[str, tuple[str, Handler, Callable[[argparse.ArgumentParser], None
         "rerun every experiment, write tables, figures and checksums, then verify",
         _reproduce,
         _add_reproduce_args,
+    ),
+    "design": (
+        "run only the design study on Beijing year 2 (all or some candidates)",
+        _design,
+        _add_design_args,
     ),
     "transfer": (
         "run only the transfer test: the unchanged twin on another city's network",

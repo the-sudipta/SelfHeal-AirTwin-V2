@@ -15,6 +15,7 @@ from __future__ import annotations
 import math
 from collections.abc import Callable, Sequence
 from dataclasses import replace
+from typing import TypeVar
 
 import numpy as np
 import pandas as pd
@@ -45,6 +46,12 @@ SETTINGS = (
     "track_q",
 )
 WHAT_IF_HORIZON_DAYS = 30
+T = TypeVar("T")
+
+
+def _keep(value: T | None, default: T) -> T:
+    """A candidate's own setting, or the configured one when the candidate leaves it out."""
+    return default if value is None else value
 
 
 def candidate_twin(twin: TwinConfig, candidate: DesignCandidate) -> TwinConfig:
@@ -57,12 +64,15 @@ def candidate_twin(twin: TwinConfig, candidate: DesignCandidate) -> TwinConfig:
         confirm_hours=candidate.confirm_hours,
         smooth_hours=candidate.smooth_hours,
         ewma_lambda=candidate.ewma_lambda,
+        common_mode=_keep(candidate.common_mode, twin.drift.common_mode),
     )
     heal = replace(
         twin.heal,
         fit_model=candidate.fit_model,
         track=candidate.track,
         track_q=candidate.track_q,
+        min_effect=_keep(candidate.min_effect, twin.heal.min_effect),
+        min_improvement=_keep(candidate.min_improvement, twin.heal.min_improvement),
     )
     return replace(twin, drift=drift, heal=heal)
 
@@ -121,7 +131,7 @@ def select(table: pd.DataFrame, min_recall: float, chosen: TwinConfig) -> pd.Dat
     best = out[out.eligible].f1.idxmax() if out.eligible.any() else None
     out["selected"] = out.index == best
     drift, heal = chosen.drift, chosen.heal
-    out["in_config"] = (
+    match = (
         (out.method == drift.method)
         & np.isclose(out.ewma_limit, drift.ewma_limit)
         & np.isclose(out.cusum_h, drift.cusum_h)
@@ -132,13 +142,30 @@ def select(table: pd.DataFrame, min_recall: float, chosen: TwinConfig) -> pd.Dat
         & (out.track == heal.track)
         & np.isclose(out.track_q, heal.track_q)
     )
+    # settings added in v4; tables without them used the values of the time (the defaults)
+    limits = {"min_effect": heal.min_effect, "min_improvement": heal.min_improvement}
+    for column, value in limits.items():
+        if column in out:
+            match &= np.isclose(out[column], value)
+    if "common_mode" in out:
+        match &= out.common_mode == drift.common_mode
+    out["in_config"] = match
     return out
 
 
-def run_design(cfg: Config, smoke: bool, progress: Callable[[str], None] = print) -> pd.DataFrame:
-    """Run every candidate on the design year and return the design table."""
+def run_design(
+    cfg: Config,
+    smoke: bool,
+    progress: Callable[[str], None] = print,
+    names: Sequence[str] | None = None,
+) -> pd.DataFrame:
+    """Run every candidate (or the named ones) on the design year and return the design table."""
     design = cfg.experiments.design
-    names = set(cfg.experiments.smoke.design_candidates) if smoke else None
+    if names is None and smoke:
+        names = cfg.experiments.smoke.design_candidates
+    unknown = set(names or ()) - {c.name for c in design.candidates}
+    if unknown:
+        raise ValueError(f"unknown design candidates: {sorted(unknown)}")
     candidates = [c for c in design.candidates if names is None or c.name in names]
     seeds = cfg.experiments.smoke.seeds if smoke else design.seeds
     base = design_config(cfg)
@@ -150,5 +177,13 @@ def run_design(cfg: Config, smoke: bool, progress: Callable[[str], None] = print
         twin = candidate_twin(base.twin, candidate)
         cand_ctx = replace(ctx, cfg=replace(base, twin=twin))
         results = runner.run_scenarios(cand_ctx, scenarios, f"design {candidate.name}", progress)
-        rows.append(summarise_candidate(candidate, results))
+        row = summarise_candidate(candidate, results)
+        row.update(
+            {
+                "min_effect": twin.heal.min_effect,
+                "min_improvement": twin.heal.min_improvement,
+                "common_mode": twin.drift.common_mode,
+            }
+        )
+        rows.append(row)
     return select(pd.DataFrame(rows), design.min_recall, cfg.twin)

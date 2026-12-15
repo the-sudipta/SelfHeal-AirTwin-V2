@@ -47,6 +47,7 @@ twin:
     cusum_h: 30.0               # CUSUM decision threshold, in residual standard deviations
     watch_level: 0.5            # drift score at which a sensor is put on watch
     confirm_hours: 24           # consecutive alarm hours before drift is confirmed
+    common_mode: false          # true: remove the shift that the other trusted sensors share (v4 design)
     # Chosen on Beijing year 2 only (year 1 trains the models); years 3-4 are left for evaluation.
     # Rule: the best F1 among settings that catch >= 85% of drifts (experiments.design, below).
   heal:
@@ -179,6 +180,23 @@ experiments:
       ratio_track_l10_e5:  {method: ewma,  limit: 5.0, cusum: 30.0,  confirm: 24,  smooth: 24, lambda: 0.10, fit: ratio,  track: true,  q: 1.0e-6}
       ratio_track_l10_e8:  {method: ewma,  limit: 8.0, cusum: 30.0,  confirm: 24,  smooth: 24, lambda: 0.10, fit: ratio,  track: true,  q: 1.0e-6}
       linear_track_l10:    {method: ewma,  limit: 6.0, cusum: 30.0,  confirm: 24,  smooth: 24, lambda: 0.10, fit: linear, track: true,  q: 1.0e-6}
+      # v4 (2026-12-15) keeps the v3 choice and tries ways to make fewer unneeded corrections,
+      # still on year 2 only and with the same rule: stricter acceptance of a correction (effect:
+      # it must change readings by at least this share; improve: it must cut the residual by at
+      # least this share), removing the shift the whole network shares (common), and longer
+      # confirmation or a higher alarm limit.
+      v4_effect15:         {method: ewma,  limit: 6.0, cusum: 30.0,  confirm: 24,  smooth: 24, lambda: 0.10, fit: ratio,  track: true,  q: 1.0e-7, effect: 0.15}
+      v4_effect20:         {method: ewma,  limit: 6.0, cusum: 30.0,  confirm: 24,  smooth: 24, lambda: 0.10, fit: ratio,  track: true,  q: 1.0e-7, effect: 0.20}
+      v4_improve45:        {method: ewma,  limit: 6.0, cusum: 30.0,  confirm: 24,  smooth: 24, lambda: 0.10, fit: ratio,  track: true,  q: 1.0e-7, improve: 0.45}
+      v4_effect15_imp45:   {method: ewma,  limit: 6.0, cusum: 30.0,  confirm: 24,  smooth: 24, lambda: 0.10, fit: ratio,  track: true,  q: 1.0e-7, effect: 0.15, improve: 0.45}
+      v4_common:           {method: ewma,  limit: 6.0, cusum: 30.0,  confirm: 24,  smooth: 24, lambda: 0.10, fit: ratio,  track: true,  q: 1.0e-7, common: true}
+      v4_common_effect15:  {method: ewma,  limit: 6.0, cusum: 30.0,  confirm: 24,  smooth: 24, lambda: 0.10, fit: ratio,  track: true,  q: 1.0e-7, common: true, effect: 0.15}
+      v4_confirm48:        {method: ewma,  limit: 6.0, cusum: 30.0,  confirm: 48,  smooth: 24, lambda: 0.10, fit: ratio,  track: true,  q: 1.0e-7}
+      v4_common_confirm48: {method: ewma,  limit: 6.0, cusum: 30.0,  confirm: 48,  smooth: 24, lambda: 0.10, fit: ratio,  track: true,  q: 1.0e-7, common: true}
+      v4_effect15_conf48:  {method: ewma,  limit: 6.0, cusum: 30.0,  confirm: 48,  smooth: 24, lambda: 0.10, fit: ratio,  track: true,  q: 1.0e-7, effect: 0.15}
+      v4_all_conf48:       {method: ewma,  limit: 6.0, cusum: 30.0,  confirm: 48,  smooth: 24, lambda: 0.10, fit: ratio,  track: true,  q: 1.0e-7, common: true, effect: 0.15}
+      v4_limit7:           {method: ewma,  limit: 7.0, cusum: 30.0,  confirm: 24,  smooth: 24, lambda: 0.10, fit: ratio,  track: true,  q: 1.0e-7}
+      v4_common_limit7:    {method: ewma,  limit: 7.0, cusum: 30.0,  confirm: 24,  smooth: 24, lambda: 0.10, fit: ratio,  track: true,  q: 1.0e-7, common: true}
   transfer:                       # the unchanged twin on a network in another country (run once)
     file: data/transfer/las_vegas_pm25_2018_2019.csv.gz   # US EPA monitors, Clark County, Nevada
     sha256: 497604cb019e0f4c85d9ebecf6970042a09fe7b3fab67dd733cb468a8de6cf38

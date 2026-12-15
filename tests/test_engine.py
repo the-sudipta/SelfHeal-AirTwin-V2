@@ -339,3 +339,15 @@ def test_tracked_correction_is_retired_when_the_drift_goes_away() -> None:
     kinds = [e.kind for r in engine.run(recovered) for e in r.events if e.key == key]
     assert EventKind.HEAL in kinds
     assert EventKind.RECOVERED in kinds
+
+
+def test_common_shift_removal_still_finds_a_single_drifting_sensor() -> None:
+    twin = replace(TWIN, drift=replace(TWIN.drift, common_mode=True))
+    engine = TwinEngine(twin, TARGET, SITES)
+    detected = {
+        e.key
+        for r in engine.run(ticks(DRIFT_START + 400))
+        for e in r.events
+        if e.kind is EventKind.DETECT
+    }
+    assert detected == {SensorKey(DRIFT_SITE, "pm25")}

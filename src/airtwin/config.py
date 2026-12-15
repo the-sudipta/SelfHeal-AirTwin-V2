@@ -117,6 +117,7 @@ class DriftSettings:
     cusum_h: float
     watch_level: float
     confirm_hours: int
+    common_mode: bool = False  # subtract the shift shared by the other trusted sensors
 
 
 @dataclass(frozen=True)
@@ -233,6 +234,9 @@ class DesignCandidate:
     fit_model: str
     track: bool
     track_q: float
+    min_effect: float | None = None  # None: keep twin.heal.min_effect
+    min_improvement: float | None = None  # None: keep twin.heal.min_improvement
+    common_mode: bool | None = None  # None: keep twin.drift.common_mode
 
 
 @dataclass(frozen=True)
@@ -468,6 +472,7 @@ def _parse_drift(raw: Mapping[str, Any]) -> DriftSettings:
         cusum_h=_positive_float(raw, "cusum_h", where),
         watch_level=_positive_float(raw, "watch_level", where),
         confirm_hours=_positive_int(raw, "confirm_hours", where),
+        common_mode=_optional_bool(raw, "common_mode", where),
     )
 
 
@@ -477,6 +482,16 @@ def _fraction(raw: Mapping[str, Any], key: str, where: str) -> float:
     if not 0 <= value < 1:
         raise ConfigError(f"{where}.{key} must be in [0, 1)")
     return value
+
+
+def _optional_fraction(raw: Mapping[str, Any], key: str, where: str) -> float | None:
+    """Read an optional share in [0, 1); None when the key is absent."""
+    return _fraction(raw, key, where) if key in raw else None
+
+
+def _optional_bool(raw: Mapping[str, Any], key: str, where: str) -> bool:
+    """Read an optional flag; False when the key is absent."""
+    return bool(_require(raw, key, bool, where)) if key in raw else False
 
 
 def _parse_heal(raw: Mapping[str, Any]) -> HealSettings:
@@ -726,6 +741,7 @@ def _parse_design(raw: Mapping[str, Any], where: str) -> DesignSettings:
         ewma_lambda = _positive_float(values, "lambda", here)
         if ewma_lambda > 1:
             raise ConfigError(f"{here}: lambda must be in (0, 1]")
+        common = _optional_bool(values, "common", here) if "common" in values else None
         candidates.append(
             DesignCandidate(
                 name=str(name),
@@ -738,6 +754,9 @@ def _parse_design(raw: Mapping[str, Any], where: str) -> DesignSettings:
                 fit_model=fit_model,
                 track=_require(values, "track", bool, here),
                 track_q=_positive_float(values, "q", here),
+                min_effect=_optional_fraction(values, "effect", here),
+                min_improvement=_optional_fraction(values, "improve", here),
+                common_mode=common,
             )
         )
     if not candidates:

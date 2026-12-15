@@ -18,6 +18,7 @@ Each hourly tick passes through the same cycle for every sensor:
 from __future__ import annotations
 
 import math
+import statistics
 from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass
 from datetime import datetime
@@ -31,6 +32,8 @@ from airtwin.twin.feedback import MaintenanceItem, rank_sensors
 from airtwin.twin.self_healer import Proposal, SelfHealerBank, relative_effect
 from airtwin.twin.state import Correction, SensorKey, SensorState, SensorStatus, TwinSnapshot
 from airtwin.twin.what_if import WhatIfResult, project
+
+MIN_COMMON_SENSORS = 3  # fewer trusted neighbours with a residual: no common shift is removed
 
 
 class EventKind(StrEnum):
@@ -227,7 +230,7 @@ class TwinEngine:
         return [TwinEvent(now, EventKind.RECOVERED, key, "shift gone, correction retired")]
 
     def _sensor_step(
-        self, key: SensorKey, now: datetime, raw: float, expected: float
+        self, key: SensorKey, now: datetime, raw: float, expected: float, common: float = 0.0
     ) -> tuple[SensorState, list[TwinEvent]]:
         """Run one sensor through correction, detection and healing for one hour."""
         events: list[TwinEvent] = []
@@ -237,7 +240,7 @@ class TwinEngine:
         if healer.refit_due:
             events.extend(self._refit(key, now))
         residual = healer.correction.apply(raw) - expected
-        reading: DriftReading = detector.update(residual)
+        reading: DriftReading = detector.update(residual, common)
         if reading.confirmed_now:
             self._onsets.setdefault(key, now)
             way = "high" if reading.direction > 0 else "low"
@@ -257,6 +260,31 @@ class TwinEngine:
         self._statuses[key] = status
         state = SensorState(key, raw, expected, reading.score, status, healer.correction)
         return state, events
+
+    def _common_shifts(self) -> dict[SensorKey, float]:
+        """Per sensor, the shift the other trusted sensors share: the median of their last z.
+
+        A sensor fault touches one sensor; a change that most sensors show at once (a weather
+        regime or a source the models did not learn) is not a fault of any of them. Only
+        sensors without a correction or a confirmed drift take part, so a known faulty sensor
+        cannot move the shared value. Empty when the twin does not remove a common shift.
+        """
+        if not self._cfg.drift.common_mode:
+            return {}
+        excluded = (SensorStatus.DRIFTING, SensorStatus.WARMUP)
+        trusted: dict[SensorKey, float] = {}
+        for key in self.keys:
+            z = self._detectors.detectors[key].last_z
+            if self._healers[key].active or self._statuses[key] in excluded:
+                continue
+            if math.isfinite(z):
+                trusted[key] = z
+        shifts: dict[SensorKey, float] = {}
+        for key in self.keys:
+            others = [z for k, z in trusted.items() if k != key]
+            enough = len(others) >= MIN_COMMON_SENSORS
+            shifts[key] = statistics.median(others) if enough else 0.0
+        return shifts
 
     @staticmethod
     def _status(reading: DriftReading, corrected: bool, drifting: bool) -> SensorStatus:
@@ -288,12 +316,15 @@ class TwinEngine:
             )
         states = {}
         confirmed: list[SensorKey] = []
+        commons = self._common_shifts() if was_calibrated else {}
         for key in self.keys:
             raw = row.get(str(key), math.nan)
             if not was_calibrated:  # predictions start the hour after calibration
                 states[key] = SensorState(key, raw=raw)
                 continue
-            states[key], sensor_events = self._sensor_step(key, tick.timestamp, raw, expected[key])
+            states[key], sensor_events = self._sensor_step(
+                key, tick.timestamp, raw, expected[key], commons.get(key, 0.0)
+            )
             events.extend(sensor_events)
             confirmed += [e.key for e in sensor_events if e.kind is EventKind.DETECT and e.key]
         self._isolate(confirmed)

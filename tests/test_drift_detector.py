@@ -151,3 +151,15 @@ def test_reset_can_forget_the_smoothing_window() -> None:
     forgot.reset(forget_window=True)
     assert kept.update(5.0).score > 0  # the old burst still dominates the median
     assert math.isnan(forgot.update(5.0).z)  # window restarted: too few values to judge
+
+
+def test_a_shift_shared_by_the_network_is_not_taken_for_drift() -> None:
+    settings = replace(SETTINGS, method="ewma")
+    plain, shared = warmed(settings), warmed(settings)
+    for r in noise(300, seed=3) + 25.0:  # the residual jumps by 20 for every sensor
+        plain.update(float(r))
+        common = shared.last_z if math.isfinite(shared.last_z) else 0.0
+        shared.update(float(r), common)  # the other sensors report the same shift
+    assert plain.confirmed
+    assert not shared.confirmed
+    assert shared.last_z > 5  # the shift is still visible, it is only not blamed on one sensor

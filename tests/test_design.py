@@ -81,3 +81,17 @@ def test_configured_detector_is_one_of_the_candidates() -> None:
         for c in CFG.experiments.design.candidates
     )
     assert set(CFG.experiments.smoke.design_candidates) <= set(names)
+
+
+def test_candidate_overrides_acceptance_and_common_shift_only_when_given() -> None:
+    plain = DesignCandidate("p", "ewma", 6.0, 30.0, 24, 24, 0.1, "ratio", True, 1e-7)
+    strict = DesignCandidate(
+        "s", "ewma", 6.0, 30.0, 24, 24, 0.1, "ratio", True, 1e-7, 0.2, 0.45, True
+    )
+    kept = candidate_twin(CFG.twin, plain)
+    assert kept.heal.min_effect == CFG.twin.heal.min_effect
+    assert kept.heal.min_improvement == CFG.twin.heal.min_improvement
+    assert kept.drift.common_mode == CFG.twin.drift.common_mode
+    changed = candidate_twin(CFG.twin, strict)
+    assert (changed.heal.min_effect, changed.heal.min_improvement) == (0.2, 0.45)
+    assert changed.drift.common_mode is True

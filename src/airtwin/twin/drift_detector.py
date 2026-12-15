@@ -75,6 +75,7 @@ class DriftDetector:
         self.sigma = math.nan  # baseline robust spread of the raw residual
         self.smooth_sd = math.nan  # spread of the standardised, smoothed baseline residual
         self.ewma_sd = math.nan  # observed spread of the EWMA over the baseline
+        self.last_z = math.nan  # last standardised smoothed residual, before any common shift
         self._median = RollingMedian(settings.smooth_hours)
         self.reset()
 
@@ -133,8 +134,14 @@ class DriftDetector:
         score, direction = max(candidates)
         return score, direction if score > 0 else 0
 
-    def update(self, residual: float) -> DriftReading:
-        """Process one hour's residual; hours without a usable value keep the statistics."""
+    def update(self, residual: float, common: float = 0.0) -> DriftReading:
+        """Process one hour's residual; hours without a usable value keep the statistics.
+
+        ``common`` is the standardised shift that the other trusted sensors share this hour
+        (0 when the twin does not remove it); it is subtracted before the change detectors, so a
+        change that the whole network sees, such as a weather regime the models missed, is not
+        taken for the drift of one sensor.
+        """
         if not self.baseline_ready:
             self._hours_seen += 1
             self._baseline.append(residual)
@@ -142,10 +149,12 @@ class DriftDetector:
                 self._finish_baseline()
             return DriftReading(SensorStatus.WARMUP)
         smoothed = self._median.push(residual)
+        self.last_z = math.nan
         if math.isnan(smoothed):
             score, direction = self._score()
             return DriftReading(self._status(score), score, direction, score >= 1)
-        z = (smoothed - self.center) / self.sigma / self.smooth_sd
+        self.last_z = (smoothed - self.center) / self.sigma / self.smooth_sd
+        z = self.last_z - common
         lam = self._s.ewma_lambda
         self.ewma = lam * z + (1 - lam) * self.ewma
         self.cusum_pos = max(0.0, self.cusum_pos + z - self._s.cusum_k)
