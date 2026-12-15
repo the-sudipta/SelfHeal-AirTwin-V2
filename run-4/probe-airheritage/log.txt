@@ -1,0 +1,29 @@
+task=probe-airheritage out=/home/runner/work/SelfHeal-AirTwin-V2/SelfHeal-AirTwin-V2/out work=/mnt/work cpus=4
+downloaded NewFixedNodes.zip (138,145,281 bytes)
+downloaded Nearby_RegulatoryStations.zip (20,345,973 bytes)
+downloaded MobileNodes.zip (1,796,797,784 bytes)
+/home/runner/work/SelfHeal-AirTwin-V2/SelfHeal-AirTwin-V2/scripts/experiments/probe_zenodo.py:41: UserWarning: Parsing dates in %d/%m/%Y %H:%M:%S format when dayfirst=False (the default) was specified. Pass `dayfirst=True` or specify a format to silence this warning.
+  stamps = pd.to_datetime(frame[col], errors="coerce", utc=True).dropna()
+/home/runner/work/SelfHeal-AirTwin-V2/SelfHeal-AirTwin-V2/scripts/experiments/probe_zenodo.py:41: UserWarning: Parsing dates in %d/%m/%Y %H:%M:%S format when dayfirst=False (the default) was specified. Pass `dayfirst=True` or specify a format to silence this warning.
+  stamps = pd.to_datetime(frame[col], errors="coerce", utc=True).dropna()
+/home/runner/work/SelfHeal-AirTwin-V2/SelfHeal-AirTwin-V2/scripts/experiments/probe_zenodo.py:41: UserWarning: Parsing dates in %d/%m/%Y %H:%M:%S format when dayfirst=False (the default) was specified. Pass `dayfirst=True` or specify a format to silence this warning.
+  stamps = pd.to_datetime(frame[col], errors="coerce", utc=True).dropna()
+/home/runner/work/SelfHeal-AirTwin-V2/SelfHeal-AirTwin-V2/scripts/experiments/probe_zenodo.py:41: UserWarning: Parsing dates in %d/%m/%Y %H:%M:%S format when dayfirst=False (the default) was specified. Pass `dayfirst=True` or specify a format to silence this warning.
+  stamps = pd.to_datetime(frame[col], errors="coerce", utc=True).dropna()
+/home/runner/work/SelfHeal-AirTwin-V2/SelfHeal-AirTwin-V2/scripts/experiments/probe_zenodo.py:41: UserWarning: Parsing dates in %d/%m/%Y %H:%M:%S format when dayfirst=False (the default) was specified. Pass `dayfirst=True` or specify a format to silence this warning.
+  stamps = pd.to_datetime(frame[col], errors="coerce", utc=True).dropna()
+/home/runner/work/SelfHeal-AirTwin-V2/SelfHeal-AirTwin-V2/scripts/experiments/probe_zenodo.py:41: UserWarning: Parsing dates in %d/%m/%Y %H:%M:%S format when dayfirst=False (the default) was specified. Pass `dayfirst=True` or specify a format to silence this warning.
+  stamps = pd.to_datetime(frame[col], errors="coerce", utc=True).dropna()
+/home/runner/work/SelfHeal-AirTwin-V2/SelfHeal-AirTwin-V2/scripts/experiments/probe_zenodo.py:41: UserWarning: Parsing dates in %d/%m/%Y %H:%M:%S format when dayfirst=False (the default) was specified. Pass `dayfirst=True` or specify a format to silence this warning.
+  stamps = pd.to_datetime(frame[col], errors="coerce", utc=True).dropna()
+/home/runner/work/SelfHeal-AirTwin-V2/SelfHeal-AirTwin-V2/scripts/experiments/probe_zenodo.py:41: UserWarning: Parsing dates in %d/%m/%Y %H:%M:%S format when dayfirst=False (the default) was specified. Pass `dayfirst=True` or specify a format to silence this warning.
+  stamps = pd.to_datetime(frame[col], errors="coerce", utc=True).dropna()
+/home/runner/work/SelfHeal-AirTwin-V2/SelfHeal-AirTwin-V2/scripts/experiments/probe_zenodo.py:41: UserWarning: Parsing dates in %d/%m/%Y %H:%M:%S format when dayfirst=False (the default) was specified. Pass `dayfirst=True` or specify a format to silence this warning.
+  stamps = pd.to_datetime(frame[col], errors="coerce", utc=True).dropna()
+/home/runner/work/SelfHeal-AirTwin-V2/SelfHeal-AirTwin-V2/scripts/experiments/probe_zenodo.py:41: UserWarning: Parsing dates in %d/%m/%Y %H:%M:%S format when dayfirst=False (the default) was specified. Pass `dayfirst=True` or specify a format to silence this warning.
+  stamps = pd.to_datetime(frame[col], errors="coerce", utc=True).dropna()
+/home/runner/work/SelfHeal-AirTwin-V2/SelfHeal-AirTwin-V2/scripts/experiments/probe_zenodo.py:41: UserWarning: Parsing dates in %d/%m/%Y %H:%M:%S format when dayfirst=False (the default) was specified. Pass `dayfirst=True` or specify a format to silence this warning.
+  stamps = pd.to_datetime(frame[col], errors="coerce", utc=True).dropna()
+/home/runner/work/SelfHeal-AirTwin-V2/SelfHeal-AirTwin-V2/scripts/experiments/probe_zenodo.py:41: UserWarning: Parsing dates in %d/%m/%Y %H:%M:%S format when dayfirst=False (the default) was specified. Pass `dayfirst=True` or specify a format to silence this warning.
+  stamps = pd.to_datetime(frame[col], errors="coerce", utc=True).dropna()
+report: 672 lines, 80 archive members

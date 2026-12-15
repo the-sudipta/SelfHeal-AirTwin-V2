@@ -1,0 +1,220 @@
+{
+  "created": "2026-12-10T15:38:12.235094+00:00",
+  "modified": "2026-12-10T15:38:13.131051+00:00",
+  "id": 23504137,
+  "conceptrecid": "13151960",
+  "doi": "10.5281/zenodo.23504137",
+  "conceptdoi": "10.5281/zenodo.13151960",
+  "doi_url": "https://doi.org/10.5281/zenodo.23504137",
+  "metadata": {
+    "title": "AirHeritage Datalake: Multi-site, Multi-season, Multi Unit dataset including Fixed and Mobile Citizen science data from networked Air Quality Low-Cost Multi-Sensors devices and reference stations",
+    "doi": "10.5281/zenodo.23504137",
+    "publication_date": "2026-10-20",
+    "description": "<p>This datalake comprises several datasets from&nbsp;<strong>37 networked low cost air quality multisensors</strong> (<strong>30</strong> <strong>mobile</strong> ENEA MONICA(tm) +&nbsp;<strong>7</strong> <strong>fixed</strong>) along with <strong>3</strong> (fixed) + <strong>1</strong> (mobile) <strong>reference stations</strong> operated by Campania Regional Envronmental Protection Agency. The datalake is organized in 3 main directories respectively related to fixed nodes, mobile nodes and nearby reference stations including a mobile laboratory used for colocation campaigns; each subdirectory include its own metadata description file.</p>\n<p>Data, curated by Energy and Data Science Laboratory of ENEA, include multi-weeks colocation periods when low cost devices have been colocated with reference stations as well as operational periods during which sensors are deployed for fixed or mobile monitoring campaigns. Data have been recorded during 2021 and 2022 in a<strong> pervasive, multi-site, multi-seasonal deployment</strong> in Portici, a densely populated small area city (4km2, 55k + inhabitants) located 7km south of Naples, Italy.</p>\n<p>The datalake consists in actual sensors and reference intrumentations timeseries along with metadata description files with&nbsp; &nbsp;deployment dates and location data. The dataset files include high sampling frequency raw sensor data of quality-controlled sensor network along with co-located reference stations data sets. Sensor data include electrochemical sensors data (intended target pollutants: NO2, O3, CO), Optical sensor data (PM2.5, PM10, PM1) readings along with meteorological parameters. c</p>\n<p>Further description of sensors and reference instruments are reported in the accompanying paper (see citation request).</p>\n<p>The dataset can be used for&nbsp;</p>\n<ul>\n<li>&nbsp;<strong>advanced (remote/universal/in field) data driven calibration strategies</strong> test or development including <strong>machine learning </strong>models</li>\n<li><strong>mobile opportunistic data fusion</strong> methods development</li>\n<li><strong>geomatics and data assimilation</strong> models studies</li>\n</ul>\n<p>as well as low cost sensor characterization performance studies.&nbsp;</p>\n<p>Changelog:</p>\n<p>-Version 2: Improves description of fixed nodes dataset including known HW/TLC issues. Fixes a file concatenation issue affecting fixed nodes recordings (commercial stations) in version 1: from the July 2021 relocation events onward, the data files of stations 102&ndash;107 contained records originating from the preceding numbered station (101-106). Affected files have been regenerated from the original database records. Mobile nodes and regulatory data files were unaffected. Fixed nodes data now include all multisensors' transducers data for completeness. Duplicated records in the mobile node no. 362 colocation file have been removed. Dataset v2 now include co2 (co2mA) sensors which is malfunctioning in all stations, the column is only retained for completeness and should not be used.</p>",
+    "access_right": "open",
+    "creators": [
+      {
+        "name": "De Vito, Saverio",
+        "affiliation": "National Agency for New Technologies, Energy and Sustainable Economic Development",
+        "orcid": "0000-0002-0745-924X"
+      },
+      {
+        "name": "D' Elia, Gerardo",
+        "affiliation": "National Agency for New Technologies, Energy and Sustainable Economic Development",
+        "orcid": "0000-0003-3828-3192"
+      },
+      {
+        "name": "Ferlito, Sergio",
+        "affiliation": "National Agency for New Technologies, Energy and Sustainable Economic Development",
+        "orcid": "0000-0001-5398-4603"
+      },
+      {
+        "name": "Esposito, Elena",
+        "affiliation": "National Agency for New Technologies, Energy and Sustainable Economic Development"
+      },
+      {
+        "name": "Fattoruso, Grazia",
+        "affiliation": "National Agency for New Technologies, Energy and Sustainable Economic Development",
+        "orcid": "0000-0003-1337-491X"
+      },
+      {
+        "name": "Del Giudice, Antonio",
+        "affiliation": "National Agency for New Technologies, Energy and Sustainable Economic Development",
+        "orcid": "0000-0002-9888-6721"
+      },
+      {
+        "name": "Formisano, Fabrizio",
+        "affiliation": null,
+        "orcid": "0000-0001-6931-4014"
+      },
+      {
+        "name": "Loffredo, Giuseppe",
+        "affiliation": "National Agency for New Technologies, Energy and Sustainable Economic Development"
+      },
+      {
+        "name": "Massera, Ettore",
+        "affiliation": "National Agency for New Technologies Energy and Sustainable Economic Development"
+      },
+      {
+        "name": "D' Auria, Paolo",
+        "affiliation": "Agenzia Regionale per la Protezione Ambientale del Piemonte"
+      },
+      {
+        "name": "Di Francia, Girolamo",
+        "affiliation": "National Agency for New Technologies, Energy and Sustainable Economic Development",
+        "orcid": "0000-0002-5386-3649"
+      }
+    ],
+    "keywords": [
+      "Air Quality Sensors",
+      "Urban Innovation",
+      "Citizens Science",
+      "ENEA MONICA(tm)",
+      "Electrochemical Sensors",
+      "Sensor Calibration",
+      "Low Cost Sensors",
+      "Air Quality"
+    ],
+    "references": [
+      "S. De Vito, G. D. Elia, S. Ferlito, E. Esposito, G. Piantadosi and G. D. Francia, \"Remote Calibration strategies for Low Cost Air Quality Multisensors: a performance comparison,\" 2024 IEEE International Symposium on Olfaction and Electronic Nose (ISOEN), Grapevine, TX, USA, 2024, pp. 1-4, doi: 10.1109/ISOEN61239.2024.10556107.",
+      "S. De Vito, G. D' Elia, S. Ferlito, G. Di Francia, M. Davidovic, D. Stojanovic, D. Kleut, M. Jovasevic, \"A Global Multiunit Calibration as a Method for Large-Scale IoT Particulate Matter Monitoring Systems Deployments,\" in IEEE Transactions on Instrumentation and Measurement, vol. 73, pp. 1-16, 2024, Art no. 2501916, doi: 10.1109/TIM.2023.3331428",
+      "De Vito, S.; Esposito, E.; Massera, E.; Formisano, F.; Fattoruso, G.; Ferlito, S.; Del Giudice, A.; D'Elia, G.; Salvato, M.; Polichetti, T.; et al. Crowdsensing IoT Architecture for Pervasive Air Quality and Exposome Monitoring: Design, Development, Calibration, and Long-Term Validation. Sensors 2021, 21, 5219. https://doi.org/10.3390/s21155219"
+    ],
+    "language": "eng",
+    "resource_type": {
+      "title": "Dataset",
+      "type": "dataset"
+    },
+    "license": {
+      "id": "cc-by-4.0"
+    },
+    "grants": [
+      {
+        "code": "UIA026",
+        "internal_id": "10.13039/501100000780::UIA026",
+        "funder": {
+          "name": "European Commission",
+          "doi": "10.13039/501100000780",
+          "acronym": "EC"
+        },
+        "title": "AirHeritage",
+        "url": "https://uia-initiative.eu/en/uia-cities/portici"
+      },
+      {
+        "code": "952433",
+        "internal_id": "10.13039/501100000780::952433",
+        "funder": {
+          "name": "European Commission",
+          "doi": "10.13039/501100000780",
+          "acronym": "EC"
+        },
+        "title": "VIRTUAL CENTRE FOR DISTRIBUTED ATMOSPHERIC SENSING FOR REDUCTION OF POLLUTION PRESSURES",
+        "acronym": "VIDIS",
+        "program": "H2020-EU.4.b.",
+        "url": "https://cordis.europa.eu/projects/952433"
+      }
+    ],
+    "communities": [
+      {
+        "id": "eu"
+      }
+    ],
+    "relations": {
+      "version": [
+        {
+          "index": 1,
+          "is_last": true,
+          "parent": {
+            "pid_type": "recid",
+            "pid_value": "13151960"
+          }
+        }
+      ]
+    },
+    "notes": "<p><strong>Data description paper:</strong></p>\n<p><em>S. De Vito, A. Del Giudice, G. D&rsquo;Elia, E. Esposito, G. Fattoruso, S. Ferlito, F. Formisano, G. Loffredo, E. Massera, P. D&rsquo; Auria and G. Di Francia</em>,&nbsp;<strong>Future Low-Cost Urban Air Quality Monitoring Networks: Lessons from the EU-UIA AirHeritage project</strong><em>, </em>sumbitted to Atmosphere, available in preprints at preprints.org at&nbsp; https://www.preprints.org/manuscript/202408.0389/v1</p>\n<p>&nbsp;</p>\n<p>&nbsp;</p>"
+  },
+  "title": "AirHeritage Datalake: Multi-site, Multi-season, Multi Unit dataset including Fixed and Mobile Citizen science data from networked Air Quality Low-Cost Multi-Sensors devices and reference stations",
+  "links": {
+    "self": "https://zenodo.org/api/records/23504137",
+    "self_html": "https://zenodo.org/records/23504137",
+    "preview_html": "https://zenodo.org/records/23504137?preview=1",
+    "doi": "https://doi.org/10.5281/zenodo.23504137",
+    "self_doi": "https://doi.org/10.5281/zenodo.23504137",
+    "self_doi_html": "https://zenodo.org/doi/10.5281/zenodo.23504137",
+    "reserve_doi": "https://zenodo.org/api/records/23504137/draft/pids/doi",
+    "parent": "https://zenodo.org/api/records/13151960",
+    "parent_html": "https://zenodo.org/records/13151960",
+    "parent_doi": "https://doi.org/10.5281/zenodo.13151960",
+    "parent_doi_html": "https://zenodo.org/doi/10.5281/zenodo.13151960",
+    "self_iiif_manifest": "https://zenodo.org/api/iiif/record:23504137/manifest",
+    "self_iiif_sequence": "https://zenodo.org/api/iiif/record:23504137/sequence/default",
+    "files": "https://zenodo.org/api/records/23504137/files",
+    "media_files": "https://zenodo.org/api/records/23504137/media-files",
+    "latest": "https://zenodo.org/api/records/23504137/versions/latest",
+    "latest_html": "https://zenodo.org/records/23504137/latest",
+    "versions": "https://zenodo.org/api/records/23504137/versions",
+    "draft": "https://zenodo.org/api/records/23504137/draft",
+    "access_links": "https://zenodo.org/api/records/23504137/access/links",
+    "access_grants": "https://zenodo.org/api/records/23504137/access/grants",
+    "access_users": "https://zenodo.org/api/records/23504137/access/users",
+    "access_request": "https://zenodo.org/api/records/23504137/access/request",
+    "access": "https://zenodo.org/api/records/23504137/access",
+    "communities": "https://zenodo.org/api/records/23504137/communities",
+    "communities-suggestions": "https://zenodo.org/api/records/23504137/communities-suggestions",
+    "request_deletion": "https://zenodo.org/api/records/23504137/request-deletion",
+    "file_modification": "https://zenodo.org/api/records/23504137/file-modification",
+    "quota_increase": "https://zenodo.org/api/records/23504137/quota-increase",
+    "requests": "https://zenodo.org/api/records/23504137/requests"
+  },
+  "updated": "2026-12-10T15:38:13.131051+00:00",
+  "recid": "23504137",
+  "revision": 4,
+  "files": [
+    {
+      "id": "7d8527cc-b9cd-4628-a116-4af9eda69991",
+      "key": "NewFixedNodes.zip",
+      "size": 138145281,
+      "checksum": "md5:e2e73d1d5b45efdd383bdd4b4996b6e6",
+      "links": {
+        "self": "https://zenodo.org/api/records/23504137/files/NewFixedNodes.zip/content"
+      }
+    },
+    {
+      "id": "cbda34b6-4a6d-4079-8f7c-f85bd1116893",
+      "key": "Nearby_RegulatoryStations.zip",
+      "size": 20345973,
+      "checksum": "md5:0283d34a4511ffc883750a0bc403fe60",
+      "links": {
+        "self": "https://zenodo.org/api/records/23504137/files/Nearby_RegulatoryStations.zip/content"
+      }
+    },
+    {
+      "id": "70a4233f-ff5b-44de-b1f3-8f3498543985",
+      "key": "MobileNodes.zip",
+      "size": 1796797784,
+      "checksum": "md5:a473124fa09fd39e0b90d425a23d2d70",
+      "links": {
+        "self": "https://zenodo.org/api/records/23504137/files/MobileNodes.zip/content"
+      }
+    }
+  ],
+  "swh": {},
+  "owners": [
+    {
+      "id": "1169986"
+    }
+  ],
+  "status": "published",
+  "stats": {
+    "downloads": 1438,
+    "unique_downloads": 865,
+    "views": 1014,
+    "unique_views": 905,
+    "version_downloads": 159,
+    "version_unique_downloads": 51,
+    "version_unique_views": 30,
+    "version_views": 30
+  },
+  "state": "done",
+  "submitted": true
+}
