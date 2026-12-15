@@ -76,6 +76,12 @@ def probe_zip(archive: zipfile.ZipFile, label: str, members: list[str], report: 
             continue
         if suffix not in TEXT_SUFFIXES:
             continue
+        lowered = info.filename.lower()
+        if suffix == ".txt" and ("descr" in lowered or "readme" in lowered):
+            with archive.open(info) as handle:
+                text = handle.read().decode("utf-8", errors="replace")
+            report += [f"#### `{info.filename}` (full text)", "", "```", text[:40000], "```", ""]
+            continue
         small = info.file_size < 200_000
         if suffix in TABLE_SUFFIXES and (tables < MAX_TABLES or small):
             with archive.open(info) as handle:
