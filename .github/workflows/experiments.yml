@@ -71,6 +71,8 @@ jobs:
       - name: Run the task
         env:
           TASK: ${{ matrix.task }}
+          # as in the Docker image: LightGBM single-threaded, so forked workers cannot deadlock
+          OMP_NUM_THREADS: "1"
         run: |
           mkdir -p out
           bash scripts/experiments/run_task.sh "$TASK" out 2>&1 | tee out/log.txt
