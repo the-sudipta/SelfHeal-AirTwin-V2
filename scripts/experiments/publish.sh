@@ -13,7 +13,7 @@ for attempt in 1 2 3 4 5 6 7 8; do
   if git ls-remote --exit-code "$url" refs/heads/experiment-results >/dev/null 2>&1; then
     git clone --quiet --depth 1 --branch experiment-results "$url" branch
   else
-    git init --quiet -b experiment-results branch
+    git init --quiet --object-format=sha256 -b experiment-results branch
     git -C branch remote add origin "$url"
   fi
   mkdir -p "branch/${dest}"

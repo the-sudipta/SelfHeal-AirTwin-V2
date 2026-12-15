@@ -1,5 +1,8 @@
 # One experiment task per line; pushing a change to this file on the research branch
 # starts the Experiments workflow. Outputs go to the experiment-results branch.
+probe-senseurcity
+probe-airheritage
+probe-captor
 design-v4-0
 design-v4-1
 design-v4-2
