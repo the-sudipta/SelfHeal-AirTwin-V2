@@ -1,0 +1,47 @@
+task=colocation-senseurcity-anchor out=/home/runner/work/SelfHeal-AirTwin-V2/SelfHeal-AirTwin-V2/out work=/mnt/work cpus=1
+colocation Antwerp pm25: 34 units in 13 s
+colocation Antwerp no2: 34 units in 13 s
+colocation Oslo pm25: 28 units in 5 s
+colocation Oslo no2: 28 units in 5 s
+colocation Zagreb pm25: 15 units in 5 s
+colocation Zagreb no2: 14 units in 5 s
+colocation: wrote /home/runner/work/SelfHeal-AirTwin-V2/SelfHeal-AirTwin-V2/out/tables/colocation_units.csv
+colocation: wrote /home/runner/work/SelfHeal-AirTwin-V2/SelfHeal-AirTwin-V2/out/tables/colocation_detection.csv
+colocation: wrote /home/runner/work/SelfHeal-AirTwin-V2/SelfHeal-AirTwin-V2/out/tables/colocation_errors.csv
+   city pollutant  units  drifted  tp  fp  fn  tn  precision  recall    f1  accuracy
+Antwerp      pm25     34        3   3  29   0   2      0.094   1.000 0.171     0.147
+Antwerp       no2     34       17   6   1  11  16      0.857   0.353 0.500     0.647
+   Oslo      pm25     28       24  16   1   8   3      0.941   0.667 0.780     0.679
+   Oslo       no2     28       15   1   2  14  11      0.333   0.067 0.111     0.429
+ Zagreb      pm25     15       15   9   0   6   0      1.000   0.600 0.750     0.600
+ Zagreb       no2     14       14   7   0   7   0      1.000   0.500 0.667     0.500
+    all       all    153       88  42  33  46  32      0.560   0.477 0.515     0.484
+   city pollutant   scope   method  units   rmse    mae       r2  correct
+Antwerp      pm25     all one_time     34 19.582 10.228   -4.310    0.433
+Antwerp      pm25     all selfheal     34 25.964 14.241   -3.579    0.233
+Antwerp      pm25 drifted one_time      3 62.280 26.173  -44.622    0.393
+Antwerp      pm25 drifted selfheal      3 29.159 12.781   -6.105    0.313
+Antwerp       no2     all one_time     34 35.352  7.785  -77.621    0.585
+Antwerp       no2     all selfheal     34 27.921  7.500  -29.615    0.569
+Antwerp       no2 drifted one_time     17 55.710  9.573 -152.529    0.587
+Antwerp       no2 drifted selfheal     17 40.665  8.949  -56.492    0.549
+   Oslo      pm25     all one_time     28  8.474  4.683   -3.415    0.748
+   Oslo      pm25     all selfheal     28  5.514  3.388   -0.788    0.819
+   Oslo      pm25 drifted one_time     24  9.091  4.977   -3.949    0.730
+   Oslo      pm25 drifted selfheal     24  5.674  3.474   -0.902    0.813
+   Oslo       no2     all one_time     28  5.952  4.477   -0.166    0.648
+   Oslo       no2     all selfheal     28  5.821  4.333   -0.128    0.667
+   Oslo       no2 drifted one_time     15  6.928  4.897   -0.618    0.619
+   Oslo       no2 drifted selfheal     15  6.775  4.757   -0.576    0.635
+ Zagreb      pm25     all one_time     15 11.682  9.369   -1.575    0.319
+ Zagreb      pm25     all selfheal     15 12.329 10.107   -1.880    0.269
+ Zagreb      pm25 drifted one_time     15 11.682  9.369   -1.575    0.319
+ Zagreb      pm25 drifted selfheal     15 12.329 10.107   -1.880    0.269
+ Zagreb       no2     all one_time     14  9.393  6.490   -0.717    0.564
+ Zagreb       no2     all selfheal     14  9.740  6.424   -0.967    0.567
+ Zagreb       no2 drifted one_time     14  9.393  6.490   -0.717    0.564
+ Zagreb       no2 drifted selfheal     14  9.740  6.424   -0.967    0.567
+    all       all     all one_time    153 16.852  7.192  -19.082    0.565
+    all       all     all selfheal    153 16.149  7.823   -7.817    0.528
+    all       all drifted one_time     88 20.031  7.563  -32.552    0.575
+    all       all drifted selfheal     88 15.203  6.668  -11.940    0.583
