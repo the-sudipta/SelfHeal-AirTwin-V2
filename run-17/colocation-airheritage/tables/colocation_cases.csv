@@ -1,0 +1,5 @@
+city,pollutant,case,units,drifted,network_move
+Portici1,no2,A,7,6,0.03399137094
+Portici1,pm25,C,7,7,
+Portici2,no2,B,6,6,0.5718767591
+Portici2,pm25,C,6,6,
