@@ -72,6 +72,11 @@ case "$task" in
     curl -fsSL --retry 5 -o "$data/metadata_dates.csv" "$base/metadata_dates.csv"
     python -m airtwin.cli colocation --input "$data" --output "$out"
     ;;
+  paper-figures)
+    # the figures of the short paper: the Beijing data and ten runs of each drift shape
+    python -m airtwin.cli download
+    python "$here/paper_figures.py" "$out" --seeds 10
+    ;;
   reproduce)
     # every experiment with the configured twin; the tables become the new reference
     python -m airtwin.cli download
