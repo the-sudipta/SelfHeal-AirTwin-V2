@@ -225,7 +225,7 @@ def _eda(full: pd.DataFrame, out: Path) -> None:
     sites = list(pm.columns)
     daily = pm.resample("D").mean()
     fig = plt.figure(figsize=(7.2, 7.4))
-    grid = fig.add_gridspec(3, 3, height_ratios=[1.05, 1, 1], hspace=0.55, wspace=0.42)
+    grid = fig.add_gridspec(3, 3, height_ratios=[1.05, 1, 1], hspace=0.55, wspace=0.6)
     # (a) four years of daily means: median and 10-90 % range of the 12 sites
     ax = fig.add_subplot(grid[0, :])
     periods = [
@@ -275,7 +275,8 @@ def _eda(full: pd.DataFrame, out: Path) -> None:
     cold = long["timestamp"].dt.month.isin([11, 12, 1, 2])
     for mask, colour, label in ((cold, "#0072B2", "Nov-Feb"), (~cold, "#D55E00", "Mar-Oct")):
         stats = long[mask].groupby("hour")["pm25"].quantile([0.25, 0.5, 0.75]).unstack()
-        ax.fill_between(stats.index, stats[0.25], stats[0.75], color=colour, alpha=0.2, linewidth=0)
+        quartiles = (stats[0.25], stats[0.75])
+        ax.fill_between(stats.index, *quartiles, color=colour, alpha=0.13, linewidth=0)
         ax.plot(stats.index, stats[0.5], color=colour, label=label)
     ax.set_xticks([0, 6, 12, 18, 23])
     ax.set_xlabel("Hour of the day")
@@ -316,13 +317,14 @@ def _eda(full: pd.DataFrame, out: Path) -> None:
     ax.set_yticks(range(len(missing.index)), [s[:4] for s in missing.index], fontsize=6)
     ax.grid(False)
     bar = fig.colorbar(image, ax=ax, fraction=0.046, pad=0.03)
-    bar.set_label("Missing hours (%)", fontsize=7.5)
+    bar.set_label("Missing (%)", fontsize=7.5)
     bar.ax.tick_params(labelsize=7)
     _letter(ax, "f")
     # (g) distribution of hourly values (log scale)
     ax = fig.add_subplot(grid[2, 2])
     values = pm.stack().dropna().to_numpy()
-    edges = np.logspace(0, math.log10(max(values.max(), 10)), 40)
+    # bin edges between whole numbers, since the readings are whole numbers
+    edges = np.unique(np.round(np.logspace(0, math.log10(max(values.max(), 10)), 36))) + 0.5
     ax.hist(values, bins=edges, color="#0072B2", alpha=0.75, edgecolor="white", linewidth=0.3)
     ax.set_xscale("log")
     ax.axvline(float(np.median(values)), color="#D55E00", linewidth=1.0, label="Median")
@@ -358,7 +360,7 @@ def _case(case: dict[str, Any], out: Path) -> None:
         2, 1, figsize=(7.2, 4.0), sharex=True, gridspec_kw={"height_ratios": [2.2, 1]}
     )
     top.plot(daily.index, daily["truth"], color="black", linewidth=1.6, label="True value")
-    top.plot(daily.index, daily["sensor"], color="#D55E00", label="Drifting sensor")
+    top.plot(daily.index, daily["sensor"], label="Drifting sensor (no correction)", **STYLE["raw"])
     for method in ("one_time", "rolling", "kalman", "selfheal"):
         top.plot(daily.index, daily[method], label=LABELS[method], **STYLE[method])
     bottom.plot(data.index, data["score"], color="#0072B2", linewidth=0.9, label="Drift score")
@@ -396,7 +398,7 @@ def _over_time(after: pd.DataFrame, monthly: pd.DataFrame, out: Path) -> None:
     smooth = by_day.rolling(7, center=True, min_periods=1).mean()
     for method in METHODS:
         left.plot(smooth.index, smooth[method], label=LABELS[method], **STYLE[method])
-    left.axvline(0, color="#555555", linestyle=":", linewidth=1.0)
+    left.axvline(0, color="black", linewidth=0.6)
     left.set_xlabel("Days since the drift started")
     left.set_ylabel("Correct hours, drifting sensors (%)")
     left.set_ylim(0, 102)
