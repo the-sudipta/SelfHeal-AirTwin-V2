@@ -134,78 +134,78 @@ Each hour, every sensor's reading passes the same cycle: the virtual entity pred
 |---|---|---|---|---|---|
 | s1_co | 0.86 | 1.13 | 0.70 | 0.73 | 1.13 |
 | s2_nmhc | 1.45 | 1.46 | 1.61 | 1.65 | 1.46 |
-| s3_nox | 194.09 | 186.92 | 162.21 | 214.60 | 212.35 |
-| s4_no2 | 62.95 | 59.11 | 32.80 | 38.75 | 39.34 |
+| s3_nox | 194.09 | 186.92 | 162.21 | 214.60 | 211.99 |
+| s4_no2 | 62.95 | 59.11 | 32.80 | 38.75 | 39.46 |
 
 ### Beijing PM2.5 (injected drift, years 3-4): detection, mean over runs
 
 | Drift | Runs | Recall | Precision | False alarms / 1,000 h | Median delay (h) |
 |---|---|---|---|---|---|
-| exponential | 30 | 0.86 | 0.34 | 0.03 | 2403 |
-| linear | 30 | 0.92 | 0.39 | 0.02 | 1728 |
-| step | 30 | 0.91 | 0.37 | 0.02 | 653 |
+| exponential | 30 | 0.86 | 0.42 | 0.02 | 2356 |
+| linear | 30 | 0.92 | 0.46 | 0.02 | 1734 |
+| step | 30 | 0.91 | 0.46 | 0.02 | 665 |
 
 ### Beijing PM2.5: RMSE of published values, drifting sensors (µg/m³, mean [95% CI])
 
 | Drift | Raw | One-time calibration | Rolling recalibration | Kalman gain tracking | SelfHeal-AirTwin |
 |---|---|---|---|---|---|
-| exponential | 35.8 [34.0, 37.6] | 33.5 [31.3, 35.8] | 18.4 [17.1, 19.6] | 13.2 [12.1, 14.3] | 14.5 [12.8, 16.1] |
-| linear | 39.5 [37.3, 41.7] | 37.9 [35.6, 40.1] | 17.8 [16.6, 19.1] | 13.4 [12.0, 14.8] | 12.9 [11.5, 14.3] |
-| step | 39.9 [37.6, 42.1] | 38.2 [35.6, 40.8] | 18.0 [16.8, 19.2] | 13.4 [12.2, 14.5] | 12.7 [11.5, 13.9] |
+| exponential | 35.8 [34.0, 37.6] | 33.5 [31.3, 35.8] | 18.4 [17.1, 19.6] | 13.2 [12.1, 14.3] | 14.8 [13.2, 16.4] |
+| linear | 39.5 [37.3, 41.7] | 37.9 [35.6, 40.1] | 17.8 [16.6, 19.1] | 13.4 [12.0, 14.8] | 13.2 [11.8, 14.7] |
+| step | 39.9 [37.6, 42.1] | 38.2 [35.6, 40.8] | 18.0 [16.8, 19.2] | 13.4 [12.2, 14.5] | 13.3 [12.0, 14.5] |
 
 ### Beijing PM2.5: RMSE of published values, healthy sensors (µg/m³, mean [95% CI])
 
 | Drift | Raw | One-time calibration | Rolling recalibration | Kalman gain tracking | SelfHeal-AirTwin |
 |---|---|---|---|---|---|
-| exponential | 0.0 [0.0, 0.0] | 6.4 [6.2, 6.6] | 17.0 [16.3, 17.7] | 12.6 [12.0, 13.2] | 2.3 [1.8, 2.7] |
-| linear | 0.0 [0.0, 0.0] | 6.6 [6.5, 6.8] | 17.6 [17.0, 18.2] | 12.9 [12.3, 13.4] | 1.8 [1.5, 2.1] |
-| step | 0.0 [0.0, 0.0] | 6.6 [6.5, 6.8] | 17.6 [16.7, 18.5] | 13.0 [12.3, 13.8] | 1.9 [1.6, 2.2] |
+| exponential | 0.0 [0.0, 0.0] | 6.4 [6.2, 6.6] | 17.0 [16.3, 17.7] | 12.6 [12.0, 13.2] | 1.5 [1.2, 1.9] |
+| linear | 0.0 [0.0, 0.0] | 6.6 [6.5, 6.8] | 17.6 [17.0, 18.2] | 12.9 [12.3, 13.4] | 1.3 [1.0, 1.5] |
+| step | 0.0 [0.0, 0.0] | 6.6 [6.5, 6.8] | 17.6 [16.7, 18.5] | 13.0 [12.3, 13.8] | 1.1 [1.0, 1.3] |
 
 ### Beijing PM2.5: RMSE of published values, all sensors (µg/m³, mean [95% CI])
 
 | Drift | Raw | One-time calibration | Rolling recalibration | Kalman gain tracking | SelfHeal-AirTwin |
 |---|---|---|---|---|---|
-| exponential | 7.2 [6.8, 7.7] | 11.6 [11.2, 12.1] | 17.1 [16.6, 17.5] | 12.5 [12.1, 12.9] | 4.6 [4.1, 5.2] |
-| linear | 7.7 [7.2, 8.2] | 12.5 [11.9, 13.0] | 17.4 [16.9, 17.8] | 12.7 [12.3, 13.2] | 3.8 [3.4, 4.2] |
-| step | 7.7 [7.2, 8.3] | 12.5 [11.9, 13.0] | 17.4 [16.8, 17.9] | 12.7 [12.2, 13.3] | 3.9 [3.6, 4.2] |
+| exponential | 7.2 [6.8, 7.7] | 11.6 [11.2, 12.1] | 17.1 [16.6, 17.5] | 12.5 [12.1, 12.9] | 4.1 [3.6, 4.7] |
+| linear | 7.7 [7.2, 8.2] | 12.5 [11.9, 13.0] | 17.4 [16.9, 17.8] | 12.7 [12.3, 13.2] | 3.5 [3.2, 3.9] |
+| step | 7.7 [7.2, 8.3] | 12.5 [11.9, 13.0] | 17.4 [16.8, 17.9] | 12.7 [12.2, 13.3] | 3.4 [3.1, 3.7] |
 
 ### Beijing PM2.5: hours with a correct published value, all sensors (%, within 25 % of the true value or 5 µg/m³)
 
 | Drift | Raw | One-time calibration | Rolling recalibration | Kalman gain tracking | SelfHeal-AirTwin |
 |---|---|---|---|---|---|
-| exponential | 90.4 | 78.7 | 77.8 | 96.0 | 98.1 |
-| linear | 90.1 | 78.0 | 77.7 | 95.9 | 98.5 |
+| exponential | 90.4 | 78.7 | 77.8 | 96.0 | 98.0 |
+| linear | 90.1 | 78.0 | 77.7 | 95.9 | 98.4 |
 | step | 90.5 | 77.2 | 77.8 | 96.3 | 98.8 |
 
 ### Ablation (mean over runs)
 
 | Variant | F1 | False alarms / 1,000 h | RMSE drifted | RMSE healthy | RMSE all |
 |---|---|---|---|---|---|
-| cusum_only | 0.16 | 0.15 | 10.7 | 5.7 | 6.6 |
-| full | 0.56 | 0.02 | 11.7 | 1.9 | 3.7 |
-| linear_fit | 0.50 | 0.03 | 17.3 | 3.1 | 5.8 |
-| no_neighbours | 0.35 | 0.00 | 35.3 | 0.0 | 6.9 |
+| cusum_only | 0.23 | 0.10 | 10.7 | 3.7 | 5.0 |
+| full | 0.63 | 0.02 | 12.2 | 1.2 | 3.3 |
+| linear_fit | 0.58 | 0.02 | 17.3 | 2.7 | 5.5 |
+| no_neighbours | 0.35 | 0.00 | 35.5 | 0.0 | 7.0 |
 | no_self_healing | 0.44 | 0.03 | 37.6 | 0.0 | 7.4 |
-| no_tracking | 0.51 | 0.03 | 19.7 | 1.1 | 4.8 |
-| no_trust_substitution | 0.30 | 0.07 | 13.2 | 6.2 | 7.4 |
-| no_weather | 0.59 | 0.02 | 11.4 | 2.0 | 3.8 |
-| with_cusum | 0.16 | 0.15 | 10.7 | 5.7 | 6.6 |
+| no_tracking | 0.61 | 0.02 | 22.8 | 0.8 | 5.1 |
+| no_trust_substitution | 0.35 | 0.06 | 13.6 | 4.8 | 6.4 |
+| no_weather | 0.63 | 0.02 | 11.6 | 1.1 | 3.2 |
+| with_cusum | 0.23 | 0.10 | 10.7 | 3.7 | 5.0 |
 
 ### Transfer test, Las Vegas PM2.5 (USA, every setting unchanged): detection
 
 | Drift | Runs | Recall | Precision | False alarms / 1,000 h | Median delay (h) |
 |---|---|---|---|---|---|
-| exponential | 30 | 0.49 | 0.46 | 0.03 | 3818 |
-| linear | 30 | 0.54 | 0.56 | 0.02 | 3922 |
-| step | 30 | 0.59 | 0.54 | 0.03 | 3675 |
+| exponential | 30 | 0.48 | 0.48 | 0.03 | 3807 |
+| linear | 30 | 0.52 | 0.56 | 0.02 | 4013 |
+| step | 30 | 0.58 | 0.56 | 0.03 | 3665 |
 
 ### Transfer test, Las Vegas PM2.5: RMSE of published values, all sensors (µg/m³, mean [95% CI])
 
 | Drift | Raw | One-time calibration | Rolling recalibration | Kalman gain tracking | SelfHeal-AirTwin |
 |---|---|---|---|---|---|
-| exponential | 0.93 [0.87, 1.00] | 1.78 [1.72, 1.85] | 1.88 [1.82, 1.93] | 1.30 [1.23, 1.37] | 1.14 [1.02, 1.25] |
-| linear | 1.01 [0.93, 1.08] | 1.82 [1.75, 1.88] | 1.89 [1.83, 1.95] | 1.35 [1.27, 1.42] | 1.11 [0.98, 1.23] |
-| step | 1.07 [1.00, 1.14] | 1.87 [1.80, 1.93] | 1.98 [1.91, 2.04] | 1.40 [1.33, 1.47] | 1.20 [1.05, 1.35] |
+| exponential | 0.93 [0.87, 1.00] | 1.78 [1.72, 1.85] | 1.88 [1.82, 1.93] | 1.30 [1.23, 1.37] | 1.11 [1.00, 1.23] |
+| linear | 1.01 [0.93, 1.08] | 1.82 [1.75, 1.88] | 1.89 [1.83, 1.95] | 1.35 [1.27, 1.42] | 1.10 [0.98, 1.23] |
+| step | 1.07 [1.00, 1.14] | 1.87 [1.80, 1.93] | 1.98 [1.91, 2.04] | 1.40 [1.33, 1.47] | 1.19 [1.04, 1.34] |
 
 All numbers are produced by `airtwin reproduce`; statistics, figures and the full tables are listed in [results/README.md](results/README.md).
 <!-- results:end -->
