@@ -42,11 +42,8 @@ case "$task" in
     ;;
   colocation-*)
     # real drift between two co-location campaigns, on the hourly tables of an earlier run;
-    # colocation-<dataset> runs the configured twin, colocation-<dataset>-anchor adds the anchor
-    name="${task#colocation-}"
-    dataset="${name%-anchor}"
-    options=()
-    [ "$name" != "$dataset" ] && options=(--anchor)
+    # every method of docs/real_drift_protocol.md runs on colocation-<dataset>
+    dataset="${task#colocation-}"
     case "$dataset" in
       senseurcity)
         source_run="${SENSEURCITY_HOURLY:-run-7/prepare-senseurcity}"
@@ -73,7 +70,7 @@ case "$task" in
         "$base/${dataset}_hourly_${city}.csv.gz"
     done
     curl -fsSL --retry 5 -o "$data/metadata_dates.csv" "$base/metadata_dates.csv"
-    python -m airtwin.cli colocation --input "$data" --output "$out" "${options[@]}"
+    python -m airtwin.cli colocation --input "$data" --output "$out"
     ;;
   reproduce)
     # every experiment with the configured twin; the tables become the new reference

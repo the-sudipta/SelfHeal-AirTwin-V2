@@ -277,13 +277,12 @@ def _colocation(cfg: Config, args: argparse.Namespace) -> int:
     """Score the twin on real drift between two co-location campaigns.
 
     ``--input`` holds ``<dataset>_hourly_<City>.csv.gz`` per city (SensEURCity or AirHeritage)
-    and ``metadata_dates.csv``. ``--anchor`` predicts each unit from the other reference
-    monitors of its city instead of from its neighbours.
+    and ``metadata_dates.csv``. Every method of ``docs/real_drift_protocol.md`` runs on it.
     """
     folder: Path = args.input
     dates = pd.read_csv(folder / "metadata_dates.csv", encoding="latin-1")
     campaigns = colocation.read_campaigns(dates)
-    settings = colocation.ColocationSettings(anchor=args.anchor)
+    settings = colocation.ColocationSettings()
     pollutants = [p for p in args.pollutants.split(",") if p]
     tables = []
     for path in sorted(folder.glob("*_hourly_*.csv.gz")):
@@ -307,12 +306,13 @@ def _colocation(cfg: Config, args: argparse.Namespace) -> int:
             "tables/colocation_units.csv": units,
             "tables/colocation_detection.csv": summary["detection"],
             "tables/colocation_errors.csv": summary["errors"],
+            "tables/colocation_cases.csv": summary["cases"],
         },
     )
     for path in written:
         print(f"colocation: wrote {path}")
-    print(summary["detection"].round(3).to_string(index=False))
-    print(summary["errors"].round(3).to_string(index=False))
+    for name in ("cases", "detection", "errors"):
+        print(summary[name].round(3).to_string(index=False))
     return 0
 
 
@@ -321,9 +321,6 @@ def _add_colocation_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--input", type=Path, required=True, help="folder of hourly tables")
     parser.add_argument("--output", type=Path, required=True, help="folder for the tables")
     parser.add_argument("--pollutants", default="pm25,no2", help="comma-separated pollutants")
-    parser.add_argument(
-        "--anchor", action="store_true", help="anchor each unit on the other reference monitors"
-    )
 
 
 def _add_design_args(parser: argparse.ArgumentParser) -> None:

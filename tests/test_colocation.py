@@ -10,7 +10,9 @@ import numpy as np
 import pandas as pd
 
 from airtwin.config import Config, ModelParams, load_config
+from airtwin.experiments import colocation_methods as cm
 from airtwin.experiments.colocation import (
+    ESTIMATES,
     ColocationSettings,
     anchor_values,
     calibration_change,
@@ -133,23 +135,40 @@ def test_the_twin_flags_and_corrects_the_unit_that_drifted_between_campaigns() -
     drifted = table.set_index("unit")
     assert list(table[table.drifted].unit) == ["u3"]
     assert drifted.loc["u3", "change"] > 0.3
-    assert bool(drifted.loc["u3", "flagged"])
-    assert not table.anchored.any()
-    assert drifted.loc["u3", "rmse_selfheal"] < 0.5 * drifted.loc["u3", "rmse_one_time"]
+    assert (table.case == "C").all()  # no other monitor, so no anchor
+    assert bool(drifted.loc["u3", "flag_twin_v4"])
+    assert bool(drifted.loc["u3", "flag_twin_v5"])
+    assert drifted.loc["u3", "rmse_twin_v5"] < 0.5 * drifted.loc["u3", "rmse_one_time"]
     summary = summarise(table.assign(city="test"))
-    overall = summary["detection"].set_index("city").loc["all"]
-    assert overall["recall"] == 1.0
+    detection = summary["detection"].set_index(["city", "method"])
+    assert detection.loc[("all", "twin_v5"), "recall"] == 1.0
+    assert detection.loc[("all", "flag_all"), "recall"] == 1.0
+    assert set(summary["errors"].method) == set(ESTIMATES)
+    assert list(summary["cases"].case) == ["C"]
 
 
-def test_the_anchor_finds_a_drift_that_the_whole_network_shares() -> None:
+def test_a_single_drift_with_an_anchor_is_case_a() -> None:
+    hourly, dates = _network({"u3"}, station=True)
+    settings = ColocationSettings(training_hours=400, min_pairs=100)
+    table = run_city(_config(), hourly, read_campaigns(dates), "pm25", settings)
+    assert (table.case == "A").all()
+    assert abs(table.network_move.iloc[0]) < 0.2
+    u3 = table.set_index("unit").loc["u3"]
+    assert bool(u3["flag_twin_v5"])
+    assert u3["rmse_twin_v5"] == u3["rmse_twin_v4"]
+
+
+def test_the_case_aware_twin_corrects_a_drift_that_the_whole_network_shares() -> None:
     hourly, dates = _network(set(UNITS), station=True)
-    settings = ColocationSettings(training_hours=400, min_pairs=100, anchor=True)
+    settings = ColocationSettings(training_hours=400, min_pairs=100)
     table = run_city(_config(), hourly, read_campaigns(dates), "pm25", settings)
     assert sorted(table.unit) == UNITS
     assert table.drifted.all()
-    assert table.anchored.all()
-    assert table.flagged.all()
-    assert (table.rmse_selfheal < 0.5 * table.rmse_one_time).all()
+    assert (table.case == "B").all()
+    assert table.network_move.iloc[0] > 0.3
+    assert table.flag_twin_v5.all()
+    assert (table.rmse_twin_v5 < 0.5 * table.rmse_one_time).all()
+    assert table.meets_twin_v5.mean() >= table.meets_one_time.mean()
 
 
 def test_the_anchor_values_leave_out_the_unit_itself() -> None:
@@ -160,3 +179,48 @@ def test_the_anchor_values_leave_out_the_unit_itself() -> None:
     anchors = anchor_values(hourly, "ref_no2", ["a", "c", "d"])
     assert anchors.iloc[0].to_dict() == {"a": 40.0, "c": 15.0, "d": 20.0}
     assert math.isfinite(anchors.iloc[0]["d"])
+
+
+def test_the_expanded_uncertainty_follows_the_equivalence_guide() -> None:
+    truth = np.linspace(10.0, 100.0, 50)
+    assert cm.expanded_uncertainty(truth.copy(), truth, 200.0) == 0.0
+    # a 20% gain error at the limit value is 40 units, so the expanded uncertainty is 40%
+    assert math.isclose(cm.expanded_uncertainty(1.2 * truth, truth, 200.0), 0.4)
+    assert math.isnan(cm.expanded_uncertainty(truth[:2], truth[:2], 200.0))
+
+
+def test_the_calibration_terms_follow_the_pollutant() -> None:
+    first = pd.DataFrame({"no2": [1.0, 2.0, 3.0], "ox": [1.0, 2.0, 3.0]})
+    without = pd.DataFrame({"no2": [1.0, 2.0, 3.0], "ox": [np.nan, np.nan, 3.0]})
+    assert cm.calibration_terms("pm25", first, first, 0.9) == (
+        "raw",
+        "growth",
+        "temperature",
+        "humidity",
+    )
+    assert cm.calibration_terms("no2", first, first, 0.9) == (
+        "raw",
+        "ox",
+        "temperature",
+        "humidity",
+    )
+    assert "ox" not in cm.calibration_terms("no2", first, without, 0.9)
+
+
+def test_importance_weights_are_one_when_nothing_moved_and_stay_in_range() -> None:
+    rng = np.random.default_rng(0)
+    same = rng.normal(50, 10, 5000)
+    weights = cm.importance_weights(same, rng.normal(50, 10, 5000), 20, 0.1, 10.0)
+    assert abs(float(np.median(weights)) - 1.0) < 0.1
+    moved = cm.importance_weights(same, rng.normal(80, 5, 5000), 20, 0.1, 10.0)
+    assert moved.min() >= 0.1
+    assert moved.max() <= 10.0
+    assert moved[same > 75].mean() > moved[same < 45].mean()
+
+
+def test_the_level_change_measures_a_move_against_the_anchor() -> None:
+    against = np.full(200, 50.0)
+    values = np.concatenate([np.full(100, 60.0), np.full(100, 84.0)])
+    base = np.arange(200) < 100
+    assert math.isclose(cm.level_change(values, against, base, ~base, 48), 0.4)
+    assert math.isnan(cm.level_change(values, against, base, ~base, 101))
