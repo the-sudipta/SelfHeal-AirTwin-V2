@@ -1,0 +1,7 @@
+city,pollutant,case,units,drifted,network_move
+Antwerp,no2,B,34,7,-0.4222426008
+Antwerp,pm25,B,34,24,-0.8058305734
+Oslo,no2,A,28,16,0.1791818364
+Oslo,pm25,B,28,25,-0.3589970113
+Zagreb,no2,B,14,14,-0.8703178057
+Zagreb,pm25,B,15,15,-0.3731598294

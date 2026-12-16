@@ -1,0 +1,167 @@
+task=colocation-senseurcity out=/home/runner/work/SelfHeal-AirTwin-V2/SelfHeal-AirTwin-V2/out work=/mnt/work cpus=1
+colocation Antwerp pm25: 34 units in 24 s
+colocation Antwerp no2: 34 units in 23 s
+colocation Oslo pm25: 28 units in 8 s
+colocation Oslo no2: 28 units in 7 s
+colocation Zagreb pm25: 15 units in 7 s
+colocation Zagreb no2: 14 units in 6 s
+colocation: wrote /home/runner/work/SelfHeal-AirTwin-V2/SelfHeal-AirTwin-V2/out/tables/colocation_units.csv
+colocation: wrote /home/runner/work/SelfHeal-AirTwin-V2/SelfHeal-AirTwin-V2/out/tables/colocation_detection.csv
+colocation: wrote /home/runner/work/SelfHeal-AirTwin-V2/SelfHeal-AirTwin-V2/out/tables/colocation_errors.csv
+colocation: wrote /home/runner/work/SelfHeal-AirTwin-V2/SelfHeal-AirTwin-V2/out/tables/colocation_cases.csv
+   city pollutant case  units  drifted  network_move
+Antwerp       no2    B     34        7        -0.422
+Antwerp      pm25    B     34       24        -0.806
+   Oslo       no2    A     28       16         0.179
+   Oslo      pm25    B     28       25        -0.359
+ Zagreb       no2    B     14       14        -0.870
+ Zagreb      pm25    B     15       15        -0.373
+   city pollutant    method  units  drifted  tp  fp  fn  tn  precision  recall    f1  accuracy
+Antwerp      pm25   twin_v4     34       24   4   0  20  10      1.000   0.167 0.286     0.412
+Antwerp      pm25   twin_v5     34       24  13   8  11   2      0.619   0.542 0.578     0.441
+Antwerp      pm25    kalman     34       24  13   2  11   8      0.867   0.542 0.667     0.618
+Antwerp      pm25 consensus     34       24  13   8  11   2      0.619   0.542 0.578     0.441
+Antwerp      pm25   ks_test     34       24  24  10   0   0      0.706   1.000 0.828     0.706
+Antwerp      pm25  flag_all     34       24  24  10   0   0      0.706   1.000 0.828     0.706
+Antwerp      pm25 flag_none     34       24   0   0  24  10        NaN   0.000 0.000     0.294
+Antwerp       no2   twin_v4     34        7   1   5   6  22      0.167   0.143 0.154     0.676
+Antwerp       no2   twin_v5     34        7   7  24   0   3      0.226   1.000 0.368     0.294
+Antwerp       no2    kalman     34        7   4   5   3  22      0.444   0.571 0.500     0.765
+Antwerp       no2 consensus     34        7   2   9   5  18      0.182   0.286 0.222     0.588
+Antwerp       no2   ks_test     34        7   7  27   0   0      0.206   1.000 0.341     0.206
+Antwerp       no2  flag_all     34        7   7  27   0   0      0.206   1.000 0.341     0.206
+Antwerp       no2 flag_none     34        7   0   0   7  27        NaN   0.000 0.000     0.794
+   Oslo      pm25   twin_v4     28       25   1   0  24   3      1.000   0.040 0.077     0.143
+   Oslo      pm25   twin_v5     28       25   8   1  17   2      0.889   0.320 0.471     0.357
+   Oslo      pm25    kalman     28       25  15   3  10   0      0.833   0.600 0.698     0.536
+   Oslo      pm25 consensus     28       25   7   2  18   1      0.778   0.280 0.412     0.286
+   Oslo      pm25   ks_test     28       25  25   3   0   0      0.893   1.000 0.943     0.893
+   Oslo      pm25  flag_all     28       25  25   3   0   0      0.893   1.000 0.943     0.893
+   Oslo      pm25 flag_none     28       25   0   0  25   3        NaN   0.000 0.000     0.107
+   Oslo       no2   twin_v4     28       16   5   3  11   9      0.625   0.312 0.417     0.500
+   Oslo       no2   twin_v5     28       16   5   3  11   9      0.625   0.312 0.417     0.500
+   Oslo       no2    kalman     28       16  12   3   4   9      0.800   0.750 0.774     0.750
+   Oslo       no2 consensus     28       16  10   2   6  10      0.833   0.625 0.714     0.714
+   Oslo       no2   ks_test     28       16  16  12   0   0      0.571   1.000 0.727     0.571
+   Oslo       no2  flag_all     28       16  16  12   0   0      0.571   1.000 0.727     0.571
+   Oslo       no2 flag_none     28       16   0   0  16  12        NaN   0.000 0.000     0.429
+ Zagreb      pm25   twin_v4     15       15  10   0   5   0      1.000   0.667 0.800     0.667
+ Zagreb      pm25   twin_v5     15       15  11   0   4   0      1.000   0.733 0.846     0.733
+ Zagreb      pm25    kalman     15       15  13   0   2   0      1.000   0.867 0.929     0.867
+ Zagreb      pm25 consensus     15       15  11   0   4   0      1.000   0.733 0.846     0.733
+ Zagreb      pm25   ks_test     15       15  15   0   0   0      1.000   1.000 1.000     1.000
+ Zagreb      pm25  flag_all     15       15  15   0   0   0      1.000   1.000 1.000     1.000
+ Zagreb      pm25 flag_none     15       15   0   0  15   0        NaN   0.000 0.000     0.000
+ Zagreb       no2   twin_v4     14       14   3   0  11   0      1.000   0.214 0.353     0.214
+ Zagreb       no2   twin_v5     14       14  13   0   1   0      1.000   0.929 0.963     0.929
+ Zagreb       no2    kalman     14       14   9   0   5   0      1.000   0.643 0.783     0.643
+ Zagreb       no2 consensus     14       14   9   0   5   0      1.000   0.643 0.783     0.643
+ Zagreb       no2   ks_test     14       14  14   0   0   0      1.000   1.000 1.000     1.000
+ Zagreb       no2  flag_all     14       14  14   0   0   0      1.000   1.000 1.000     1.000
+ Zagreb       no2 flag_none     14       14   0   0  14   0        NaN   0.000 0.000     0.000
+    all       all   twin_v4    153      101  24   8  77  44      0.750   0.238 0.361     0.444
+    all       all   twin_v5    153      101  57  36  44  16      0.613   0.564 0.588     0.477
+    all       all    kalman    153      101  66  13  35  39      0.835   0.653 0.733     0.686
+    all       all consensus    153      101  52  21  49  31      0.712   0.515 0.598     0.542
+    all       all   ks_test    153      101 101  52   0   0      0.660   1.000 0.795     0.660
+    all       all  flag_all    153      101 101  52   0   0      0.660   1.000 0.795     0.660
+    all       all flag_none    153      101   0   0 101  52        NaN   0.000 0.000     0.340
+   city pollutant   scope     method  units    rmse    mae       r2  correct  reu_median  meets_eu
+Antwerp      pm25     all   one_time     34  17.275 10.265   -1.534    0.452       0.843     0.029
+Antwerp      pm25     all    twin_v4     34  15.497  9.145   -0.590    0.455       0.858     0.029
+Antwerp      pm25     all    twin_v5     34  70.965 53.520  -60.568    0.202       3.296     0.000
+Antwerp      pm25     all     kalman     34  16.539  9.598   -0.796    0.442       0.875     0.029
+Antwerp      pm25     all  consensus     34  16.884  9.706   -0.889    0.451       0.918     0.000
+Antwerp      pm25     all    general     34  18.479  9.825   -1.210    0.470       1.023     0.029
+Antwerp      pm25     all importance     34  15.073 10.063   -1.050    0.462       0.903     0.000
+Antwerp      pm25 drifted   one_time     24  19.178 11.092   -2.196    0.452       0.918     0.000
+Antwerp      pm25 drifted    twin_v4     24  16.660  9.505   -0.859    0.457       0.943     0.000
+Antwerp      pm25 drifted    twin_v5     24  57.800 40.652  -34.607    0.235       2.745     0.000
+Antwerp      pm25 drifted     kalman     24  18.191 10.115   -1.163    0.440       0.920     0.000
+Antwerp      pm25 drifted  consensus     24  18.049  9.909   -1.202    0.445       0.898     0.000
+Antwerp      pm25 drifted    general     24  19.093  9.857   -1.412    0.469       1.035     0.000
+Antwerp      pm25 drifted importance     24  16.686 10.997   -1.609    0.462       0.967     0.000
+Antwerp       no2     all   one_time     34  31.392  6.659  -76.422    0.667       0.987     0.029
+Antwerp       no2     all    twin_v4     34  35.535  7.722  -86.602    0.623       1.264     0.029
+Antwerp       no2     all    twin_v5     34  59.069 17.148 -200.715    0.227       1.036     0.206
+Antwerp       no2     all     kalman     34  27.869  6.897  -45.161    0.627       0.907     0.059
+Antwerp       no2     all  consensus     34  26.113  6.873  -36.818    0.625       1.057     0.000
+Antwerp       no2     all    general     34  31.456 18.836  -35.918    0.160       1.277     0.000
+Antwerp       no2     all importance     34  31.828  7.612  -72.921    0.549       1.389     0.029
+Antwerp       no2 drifted   one_time      7 109.913 12.165 -368.348    0.690      37.291     0.000
+Antwerp       no2 drifted    twin_v4      7 127.976 15.121 -417.585    0.620      37.291     0.000
+Antwerp       no2 drifted    twin_v5      7 199.169 30.017 -940.270    0.154      52.648     0.000
+Antwerp       no2 drifted     kalman      7  92.093 11.802 -216.052    0.634      30.402     0.000
+Antwerp       no2 drifted  consensus      7  84.537 11.201 -176.911    0.662      30.529     0.000
+Antwerp       no2 drifted    general      7  75.644 25.831 -163.000    0.157       9.901     0.000
+Antwerp       no2 drifted importance      7 105.143 12.967 -348.739    0.540      43.057     0.000
+   Oslo      pm25     all   one_time     28   6.930  4.426   -1.640    0.726       1.966     0.071
+   Oslo      pm25     all    twin_v4     28   6.860  4.444   -1.592    0.715       1.861     0.107
+   Oslo      pm25     all    twin_v5     28  12.852  8.826  -18.969    0.608       2.366     0.036
+   Oslo      pm25     all     kalman     28   8.906  6.033   -9.797    0.695       1.534     0.107
+   Oslo      pm25     all  consensus     28  10.637  7.072  -26.090    0.714       1.831     0.071
+   Oslo      pm25     all    general     28   6.752  4.370   -1.485    0.729       1.776     0.071
+   Oslo      pm25     all importance     28   7.139  4.614   -1.825    0.711       1.932     0.071
+   Oslo      pm25 drifted   one_time     25   7.150  4.551   -1.786    0.718       2.005     0.000
+   Oslo      pm25 drifted    twin_v4     25   7.072  4.570   -1.731    0.705       1.973     0.040
+   Oslo      pm25 drifted    twin_v5     25  13.732  9.445  -21.172    0.589       2.769     0.000
+   Oslo      pm25 drifted     kalman     25   6.610  4.416   -1.644    0.727       1.400     0.120
+   Oslo      pm25 drifted  consensus     25   6.786  4.331   -1.639    0.735       1.948     0.040
+   Oslo      pm25 drifted    general     25   6.767  4.389   -1.499    0.727       1.581     0.040
+   Oslo      pm25 drifted importance     25   7.379  4.755   -1.993    0.701       2.094     0.000
+   Oslo       no2     all   one_time     28   5.831  4.343   -0.136    0.661       0.826     0.321
+   Oslo       no2     all    twin_v4     28   5.316  4.110    0.199    0.683       0.847     0.250
+   Oslo       no2     all    twin_v5     28   5.316  4.110    0.199    0.683       0.847     0.250
+   Oslo       no2     all     kalman     28   5.962  4.608   -0.285    0.650       0.954     0.107
+   Oslo       no2     all  consensus     28   5.764  4.422   -0.141    0.650       0.860     0.143
+   Oslo       no2     all    general     28   6.428  4.904   -0.120    0.635       1.700     0.000
+   Oslo       no2     all importance     28   6.954  5.346   -0.571    0.553       0.680     0.357
+   Oslo       no2 drifted   one_time     16   6.863  4.838   -0.599    0.626       1.222     0.375
+   Oslo       no2 drifted    twin_v4     16   5.966  4.477   -0.015    0.647       1.023     0.250
+   Oslo       no2 drifted    twin_v5     16   5.966  4.477   -0.015    0.647       1.023     0.250
+   Oslo       no2 drifted     kalman     16   7.166  5.369   -0.874    0.587       1.040     0.062
+   Oslo       no2 drifted  consensus     16   6.718  4.935   -0.596    0.603       1.260     0.188
+   Oslo       no2 drifted    general     16   6.334  4.798   -0.102    0.649       1.699     0.000
+   Oslo       no2 drifted importance     16   7.480  5.351   -0.961    0.583       1.222     0.312
+ Zagreb      pm25     all   one_time     15  11.212  8.983   -1.390    0.337       1.569     0.000
+ Zagreb      pm25     all    twin_v4     15  12.329 10.088   -1.862    0.262       1.613     0.067
+ Zagreb      pm25     all    twin_v5     15  11.336  8.990   -1.700    0.402       1.312     0.067
+ Zagreb      pm25     all     kalman     15  11.730  9.494   -1.576    0.300       1.582     0.000
+ Zagreb      pm25     all  consensus     15  11.263  8.927   -1.379    0.339       1.566     0.000
+ Zagreb      pm25     all    general     15  13.243 11.031   -2.304    0.182       1.702     0.000
+ Zagreb      pm25     all importance     15  11.078  8.866   -1.369    0.356       1.570     0.000
+ Zagreb      pm25 drifted   one_time     15  11.212  8.983   -1.390    0.337       1.569     0.000
+ Zagreb      pm25 drifted    twin_v4     15  12.329 10.088   -1.862    0.262       1.613     0.067
+ Zagreb      pm25 drifted    twin_v5     15  11.336  8.990   -1.700    0.402       1.312     0.067
+ Zagreb      pm25 drifted     kalman     15  11.730  9.494   -1.576    0.300       1.582     0.000
+ Zagreb      pm25 drifted  consensus     15  11.263  8.927   -1.379    0.339       1.566     0.000
+ Zagreb      pm25 drifted    general     15  13.243 11.031   -2.304    0.182       1.702     0.000
+ Zagreb      pm25 drifted importance     15  11.078  8.866   -1.369    0.356       1.570     0.000
+ Zagreb       no2     all   one_time     14   9.602  6.782   -0.795    0.539       1.849     0.000
+ Zagreb       no2     all    twin_v4     14  10.157  6.853   -1.098    0.535       1.861     0.000
+ Zagreb       no2     all    twin_v5     14  30.160 18.756  -61.080    0.301       2.406     0.071
+ Zagreb       no2     all     kalman     14  10.016  6.885   -0.988    0.534       1.854     0.000
+ Zagreb       no2     all  consensus     14  10.431  7.060   -1.251    0.520       1.845     0.000
+ Zagreb       no2     all    general     14   9.269  6.282   -0.663    0.581       1.919     0.000
+ Zagreb       no2     all importance     14   9.598  6.649   -0.798    0.548       1.959     0.000
+ Zagreb       no2 drifted   one_time     14   9.602  6.782   -0.795    0.539       1.849     0.000
+ Zagreb       no2 drifted    twin_v4     14  10.157  6.853   -1.098    0.535       1.861     0.000
+ Zagreb       no2 drifted    twin_v5     14  30.160 18.756  -61.080    0.301       2.406     0.071
+ Zagreb       no2 drifted     kalman     14  10.016  6.885   -0.988    0.534       1.854     0.000
+ Zagreb       no2 drifted  consensus     14  10.431  7.060   -1.251    0.520       1.845     0.000
+ Zagreb       no2 drifted    general     14   9.269  6.282   -0.663    0.581       1.919     0.000
+ Zagreb       no2 drifted importance     14   9.598  6.649   -0.798    0.548       1.959     0.000
+    all       all     all   one_time    153  15.128  6.867  -17.858    0.585       1.198     0.085
+    all       all     all    twin_v4    153  15.707  6.930  -19.914    0.570       1.327     0.085
+    all       all     all    twin_v5    153  36.092 20.669  -67.254    0.399       1.642     0.111
+    all       all     all     kalman    153  14.656  7.174  -12.303    0.562       1.192     0.059
+    all       all     all  consensus    153  14.615  7.309  -13.430    0.570       1.157     0.039
+    all       all     all    general    153  15.655  9.723   -8.831    0.460       1.648     0.020
+    all       all     all importance    153  14.966  7.228  -17.084    0.541       1.354     0.085
+    all       all drifted   one_time    101  18.028  7.646  -26.904    0.557       1.663     0.059
+    all       all drifted    twin_v4    101  18.763  7.595  -30.005    0.542       1.615     0.059
+    all       all drifted    twin_v5    101  37.747 18.722  -87.353    0.416       1.913     0.059
+    all       all drifted     kalman    101  16.607  7.529  -16.166    0.540       1.500     0.040
+    all       all drifted  consensus    101  16.010  7.289  -13.425    0.551       1.566     0.040
+    all       all drifted    general    101  15.710  8.488  -12.454    0.513       1.695     0.010
+    all       all drifted importance    101  17.239  7.775  -25.512    0.542       1.696     0.050
