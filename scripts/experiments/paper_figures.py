@@ -6,12 +6,11 @@ The configured twin and the four comparison methods run on ``N`` seeds of each d
 (the first ``N`` main runs of the experiments, so the drifts are the same). Four figures are
 written as PNG (300 dpi) and PDF:
 
-* ``paper_eda``: the Beijing network over four years (time series, seasons, daily cycle,
-  agreement between sites, weather, missing data, distribution);
+* ``paper_eda``: the Beijing network over four years and its missing hours;
 * ``paper_case``: one drifting sensor with the values published by every method;
 * ``paper_over_time``: correct hours of every method over the days after a drift starts, and
   over the evaluation years on the healthy sensors;
-* ``paper_detection``: share of the drifts corrected within a given number of days.
+* ``paper_detection``: how soon the drifts of each shape were corrected.
 
 The numbers behind each figure are written next to it as CSV files.
 """
@@ -224,10 +223,10 @@ def _eda(full: pd.DataFrame, out: Path) -> None:
     pm = full.pivot_table(index="timestamp", columns="station", values="pm25")
     sites = list(pm.columns)
     daily = pm.resample("D").mean()
-    fig = plt.figure(figsize=(7.2, 7.4))
-    grid = fig.add_gridspec(3, 3, height_ratios=[1.05, 1, 1], hspace=0.55, wspace=0.6)
+    fig = plt.figure(figsize=(7.2, 2.6))
+    grid = fig.add_gridspec(1, 2, width_ratios=[3.2, 1], wspace=0.22)
     # (a) four years of daily means: median and 10-90 % range of the 12 sites
-    ax = fig.add_subplot(grid[0, :])
+    ax = fig.add_subplot(grid[0, 0])
     periods = [
         ("2013-03-01", "2014-03-01", "#f2f2f2", "Year 1: training"),
         ("2014-03-01", "2015-03-01", "#e3eef7", "Year 2: choice of settings"),
@@ -236,79 +235,25 @@ def _eda(full: pd.DataFrame, out: Path) -> None:
     for lo, hi, colour, _ in periods:
         ax.axvspan(pd.Timestamp(lo), pd.Timestamp(hi), color=colour, zorder=0, linewidth=0)
     q10, q50, q90 = (daily.quantile(q, axis=1) for q in (0.1, 0.5, 0.9))
-    ax.fill_between(daily.index, q10, q90, color="#0072B2", alpha=0.25, linewidth=0)
-    ax.plot(daily.index, q50, color="#0072B2", linewidth=0.7)
+    ax.fill_between(daily.index, q10, q90, color="#0072B2", alpha=0.3, linewidth=0)
+    ax.plot(daily.index, q50, color="#0072B2", linewidth=0.6)
     handles = [
         Patch(facecolor=c, edgecolor="#999999", linewidth=0.4, label=t) for *_, c, t in periods
     ]
     handles += [
         plt.Line2D([], [], color="#0072B2", linewidth=0.9, label="Median of 12 sites"),
-        Patch(facecolor="#0072B2", alpha=0.25, label="10-90 % range of sites"),
+        Patch(facecolor="#0072B2", alpha=0.3, label="10-90 % range of sites"),
     ]
-    ax.legend(handles=handles, ncol=5, loc="upper center", bbox_to_anchor=(0.5, 1.32))
+    ax.legend(handles=handles, ncol=3, loc="upper left", bbox_to_anchor=(0.0, 1.36))
     ax.set_ylabel("Daily mean PM$_{2.5}$ ($\\mu$g/m$^3$)")
     ax.set_xlim(daily.index[0], daily.index[-1])
     ax.set_ylim(0, None)
-    ax.xaxis.set_major_formatter(mdates.DateFormatter("%b %Y"))
+    ax.xaxis.set_major_locator(mdates.MonthLocator(bymonth=(1, 7)))
+    ax.xaxis.set_major_formatter(mdates.DateFormatter("%b\n%Y"))
     _letter(ax, "a")
-    # (b) seasonal cycle: hourly values by month
-    ax = fig.add_subplot(grid[1, 0])
-    by_month = [pm[pm.index.month == m].stack().dropna().to_numpy() for m in range(1, 13)]
-    ax.boxplot(
-        by_month,
-        whis=(10, 90),
-        showfliers=False,
-        widths=0.6,
-        medianprops={"color": "#D55E00", "linewidth": 1.0},
-        boxprops={"linewidth": 0.6},
-        whiskerprops={"linewidth": 0.6},
-        capprops={"linewidth": 0.6},
-    )
-    ax.set_xticks(range(1, 13), ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"])
-    ax.set_xlabel("Month")
-    ax.set_ylabel("Hourly PM$_{2.5}$ ($\\mu$g/m$^3$)")
-    _letter(ax, "b")
-    # (c) daily cycle in the cold and the warm season
-    ax = fig.add_subplot(grid[1, 1])
-    long = pm.stack().rename("pm25").reset_index()
-    long["hour"] = long["timestamp"].dt.hour
-    cold = long["timestamp"].dt.month.isin([11, 12, 1, 2])
-    for mask, colour, label in ((cold, "#0072B2", "Nov-Feb"), (~cold, "#D55E00", "Mar-Oct")):
-        stats = long[mask].groupby("hour")["pm25"].quantile([0.25, 0.5, 0.75]).unstack()
-        quartiles = (stats[0.25], stats[0.75])
-        ax.fill_between(stats.index, *quartiles, color=colour, alpha=0.13, linewidth=0)
-        ax.plot(stats.index, stats[0.5], color=colour, label=label)
-    ax.set_xticks([0, 6, 12, 18, 23])
-    ax.set_xlabel("Hour of the day")
-    ax.set_ylabel("Hourly PM$_{2.5}$ ($\\mu$g/m$^3$)")
-    ax.legend(loc="upper left")
-    _letter(ax, "c")
-    # (d) agreement between the sites: Pearson correlation of hourly values
-    ax = fig.add_subplot(grid[1, 2])
-    corr = pm.corr()
-    image = ax.imshow(corr.to_numpy(), vmin=0.6, vmax=1.0, cmap="Blues")
-    short = [s[:4] for s in sites]
-    ax.set_xticks(range(len(sites)), short, rotation=90, fontsize=6)
-    ax.set_yticks(range(len(sites)), short, fontsize=6)
-    ax.grid(False)
-    bar = fig.colorbar(image, ax=ax, fraction=0.046, pad=0.03)
-    bar.set_label("Correlation between sites", fontsize=7.5)
-    bar.ax.tick_params(labelsize=7)
-    _letter(ax, "d")
-    # (e) relation with the weather: Spearman correlation with PM2.5
-    ax = fig.add_subplot(grid[2, 0])
+    # (b) missing hours per site and variable
+    ax = fig.add_subplot(grid[0, 1])
     weather = list(beijing_loader.WEATHER_COLUMNS)
-    names = ["Temp.", "Pressure", "Dew point", "Rain", "Wind speed"]
-    rho = [full["pm25"].corr(full[w], method="spearman") for w in weather]
-    colours = ["#D55E00" if r < 0 else "#0072B2" for r in rho]
-    ax.barh(range(len(weather)), rho, color=colours, height=0.6)
-    ax.set_yticks(range(len(weather)), names)
-    ax.axvline(0, color="black", linewidth=0.6)
-    ax.set_xlabel("Spearman correlation with PM$_{2.5}$")
-    ax.set_xlim(-0.6, 0.6)
-    _letter(ax, "e")
-    # (f) missing hours per site and variable
-    ax = fig.add_subplot(grid[2, 1])
     variables = [*beijing_loader.POLLUTANT_COLUMNS, *weather]
     missing = full.groupby("station")[variables].apply(lambda g: g.isna().mean() * 100)
     image = ax.imshow(missing.to_numpy(), aspect="auto", cmap="Oranges", vmin=0)
@@ -316,23 +261,13 @@ def _eda(full: pd.DataFrame, out: Path) -> None:
     ax.set_xticks(range(len(variables)), labels, rotation=90, fontsize=6)
     ax.set_yticks(range(len(missing.index)), [s[:4] for s in missing.index], fontsize=6)
     ax.grid(False)
-    bar = fig.colorbar(image, ax=ax, fraction=0.046, pad=0.03)
-    bar.set_label("Missing (%)", fontsize=7.5)
+    bar = fig.colorbar(image, ax=ax, fraction=0.06, pad=0.04)
+    bar.set_label("Missing hours (%)", fontsize=7.5)
     bar.ax.tick_params(labelsize=7)
-    _letter(ax, "f")
-    # (g) distribution of hourly values (log scale)
-    ax = fig.add_subplot(grid[2, 2])
-    values = pm.stack().dropna().to_numpy()
-    # bin edges between whole numbers, since the readings are whole numbers
-    edges = np.unique(np.round(np.logspace(0, math.log10(max(values.max(), 10)), 36))) + 0.5
-    ax.hist(values, bins=edges, color="#0072B2", alpha=0.75, edgecolor="white", linewidth=0.3)
-    ax.set_xscale("log")
-    ax.axvline(float(np.median(values)), color="#D55E00", linewidth=1.0, label="Median")
-    ax.set_xlabel("Hourly PM$_{2.5}$ ($\\mu$g/m$^3$)")
-    ax.set_ylabel("Number of hours")
-    ax.legend(loc="upper right")
-    _letter(ax, "g")
+    _letter(ax, "b")
     _save(fig, out, "paper_eda")
+    corr = pm.corr().to_numpy()[np.triu_indices(len(sites), 1)]
+    values = pm.stack().dropna().to_numpy()
     summary = pd.DataFrame(
         {
             "rows": [len(full)],
@@ -342,12 +277,11 @@ def _eda(full: pd.DataFrame, out: Path) -> None:
             "pm25_median": [float(np.median(values))],
             "pm25_mean": [float(values.mean())],
             "pm25_missing_pct": [float(full["pm25"].isna().mean() * 100)],
-            "site_corr_min": [float(corr.to_numpy()[np.triu_indices(len(sites), 1)].min())],
-            "site_corr_median": [float(np.median(corr.to_numpy()[np.triu_indices(len(sites), 1)]))],
+            "site_corr_min": [float(corr.min())],
+            "site_corr_median": [float(np.median(corr))],
         }
     )
     summary.to_csv(out / "paper_eda_summary.csv", index=False)
-    pd.Series(rho, index=weather, name="spearman").to_csv(out / "paper_eda_weather.csv")
     missing.to_csv(out / "paper_eda_missing.csv")
 
 
@@ -393,52 +327,83 @@ def _case(case: dict[str, Any], out: Path) -> None:
 
 # Figure: every method over time ---------------------------------------------------------------
 def _over_time(after: pd.DataFrame, monthly: pd.DataFrame, out: Path) -> None:
-    fig, (left, right) = plt.subplots(1, 2, figsize=(7.2, 2.7), gridspec_kw={"wspace": 0.28})
+    fig, (left, right) = plt.subplots(1, 2, figsize=(7.2, 2.6), gridspec_kw={"wspace": 0.25})
     by_day = after.groupby("day")[list(METHODS)].mean() * 100
     smooth = by_day.rolling(7, center=True, min_periods=1).mean()
+    left.axvspan(-BEFORE_DAYS, 0, color="#eeeeee", zorder=0, linewidth=0)
     for method in METHODS:
         left.plot(smooth.index, smooth[method], label=LABELS[method], **STYLE[method])
-    left.axvline(0, color="black", linewidth=0.6)
     left.set_xlabel("Days since the drift started")
-    left.set_ylabel("Correct hours, drifting sensors (%)")
+    left.set_ylabel("Correct hours (%)")
     left.set_ylim(0, 102)
     left.set_xlim(-BEFORE_DAYS, AFTER_DAYS)
+    left.set_xticks([-30, 0, 30, 60, 90, 120, 150, 180])
     _letter(left, "a")
     by_month = monthly.groupby("month")[list(METHODS)].mean() * 100
     stamps = pd.PeriodIndex(by_month.index, freq="M").to_timestamp()
     for method in METHODS:
         right.plot(stamps, by_month[method], marker="o", markersize=2.2, **STYLE[method])
-    right.set_ylabel("Correct hours, healthy sensors (%)")
-    right.set_xlabel("Month of the evaluation years")
+    right.set_ylabel("Correct hours (%)")
+    right.set_xlabel("Month")
     right.set_ylim(0, 102)
-    right.xaxis.set_major_formatter(mdates.DateFormatter("%b %Y"))
-    for tick in right.get_xticklabels():
-        tick.set_rotation(30)
-        tick.set_ha("right")
+    right.xaxis.set_major_locator(mdates.MonthLocator(bymonth=(3, 9)))
+    right.xaxis.set_major_formatter(mdates.DateFormatter("%b\n%Y"))
     _letter(right, "b")
     handles, labels = left.get_legend_handles_labels()
-    fig.legend(handles, labels, ncol=5, loc="upper center", bbox_to_anchor=(0.5, 1.07))
+    handles.append(Patch(facecolor="#eeeeee", label="Before the drift"))
+    labels.append("Before the drift")
+    fig.legend(handles, labels, ncol=6, loc="upper center", bbox_to_anchor=(0.5, 1.07))
     _save(fig, out, "paper_over_time")
     by_day.to_csv(out / "paper_over_time_days.csv")
     by_month.to_csv(out / "paper_over_time_months.csv")
 
 
 # Figure: time to correction -------------------------------------------------------------------
+SPEED = (
+    (14, "Within 2 weeks", "#08519c"),
+    (30, "2-4 weeks", "#3182bd"),
+    (60, "1-2 months", "#6baed6"),
+    (90, "2-3 months", "#9ecae1"),
+    (180, "3-6 months", "#c6dbef"),
+)
+LATER = "#bdbdbd"
+NUMBER = {"ha": "center", "va": "center", "fontsize": 7}
+
+
 def _detection(delays: pd.DataFrame, out: Path) -> None:
-    fig, ax = plt.subplots(figsize=(3.5, 2.5))
-    days = np.arange(0, AFTER_DAYS + 1)
+    fig, ax = plt.subplots(figsize=(3.5, 1.9))
     rows = []
-    for kind in KINDS:
+    for place, kind in enumerate(reversed(KINDS)):
         values = delays.loc[delays["kind"] == kind, "delay_days"].to_numpy()
-        share = [float(np.mean(values <= d)) * 100 for d in days]
-        ax.plot(days, share, label=kind.capitalize(), linewidth=1.3, **KIND_STYLE[kind])
-        pairs = zip(days, share, strict=True)
-        rows += [{"kind": kind, "day": int(d), "share": s} for d, s in pairs]
-    ax.set_xlabel("Days since the drift started")
-    ax.set_ylabel("Drifts corrected (%)")
-    ax.set_xlim(0, AFTER_DAYS)
-    ax.set_ylim(0, 100)
-    ax.legend(loc="lower right", title="Drift shape", title_fontsize=7.5)
+        start, lower = 0.0, -1.0
+        for upper, label, colour in SPEED:
+            share = float(np.mean((values > lower) & (values <= upper))) * 100
+            ax.barh(place, share, left=start, color=colour, height=0.6, label=label)
+            if share >= 7:
+                ink = "white" if upper <= 30 else "black"
+                ax.text(start + share / 2, place, f"{share:.0f}", color=ink, **NUMBER)
+            rows.append({"kind": kind, "within_days": upper, "share": share})
+            start, lower = start + share, upper
+        rest = 100 - start
+        ax.barh(place, rest, left=start, color=LATER, height=0.6, label="Not within 6 months")
+        if rest >= 7:
+            ax.text(start + rest / 2, place, f"{rest:.0f}", color="black", **NUMBER)
+        rows.append({"kind": kind, "within_days": "later_or_never", "share": rest})
+    ax.set_yticks(range(len(KINDS)), [k.capitalize() for k in reversed(KINDS)])
+    ax.set_xlim(0, 100)
+    ax.set_xlabel("Share of the injected drifts (%)")
+    ax.grid(False)
+    handles, labels = ax.get_legend_handles_labels()
+    ax.legend(
+        handles[:6],
+        labels[:6],
+        ncol=3,
+        loc="lower center",
+        bbox_to_anchor=(0.5, 1.02),
+        title="Corrected by the twin",
+        title_fontsize=7.5,
+        fontsize=7,
+    )
     _save(fig, out, "paper_detection")
     pd.DataFrame(rows).to_csv(out / "paper_detection.csv", index=False)
     delays.to_csv(out / "paper_delays.csv", index=False)
